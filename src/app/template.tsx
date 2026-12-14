@@ -20,6 +20,11 @@ export default function Template({ children }: { children: React.ReactNode }) {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior });
   }, [pathname]);
 
+  // Talks animate their own slide changes inside a frame that must not move.
+  if (pathname === "/talks" || pathname.startsWith("/talks/")) {
+    return <>{children}</>;
+  }
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
