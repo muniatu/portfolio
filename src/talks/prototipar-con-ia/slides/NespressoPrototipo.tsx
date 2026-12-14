@@ -108,7 +108,7 @@ export default function NespressoPrototipo() {
             Pruébalo en tu móvil
           </h1>
           <p className="mt-[2.5vh] whitespace-nowrap text-[clamp(1.25rem,2.35vw,2.75rem)] font-semibold leading-[1.15] tracking-[-0.02em] text-black/45">
-            Intenta comprar unas cápsulas.
+            Intenta comprar las cápsulas que más te gusten.
           </p>
 
           <div className="mt-[5vh] flex items-center gap-[2.5vw]">
