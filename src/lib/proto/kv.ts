@@ -7,9 +7,13 @@
  *   - KV_REST_API_URL
  *   - KV_REST_API_TOKEN
  *
- * If they're missing (local dev without KV), every call no-ops gracefully
- * and `hgetall` returns an empty object — the stats component then shows a
+ * If they're missing in production, every call no-ops gracefully and
+ * `hgetall` returns an empty object — the stats component then shows a
  * placeholder instead of throwing.
+ *
+ * If they're missing in development, counters live in memory for the life
+ * of the dev server, so the prototype → dashboard loop can be exercised
+ * on localhost without credentials.
  */
 
 function kvConfig() {
@@ -23,7 +27,26 @@ export function isKvConfigured() {
   return kvConfig() !== null;
 }
 
-async function call<T>(path: string[]): Promise<T | null> {
+/** True when counters are readable: real KV, or the dev memory store. */
+export function isKvAvailable() {
+  return isKvConfigured() || memoryStore() !== null;
+}
+
+type MemoryStore = Map<string, Map<string, number>>;
+
+function memoryStore(): MemoryStore | null {
+  if (kvConfig() || process.env.NODE_ENV !== "development") return null;
+  const g = globalThis as typeof globalThis & { __protoKvMemory?: MemoryStore };
+  g.__protoKvMemory ??= new Map();
+  return g.__protoKvMemory;
+}
+
+/**
+ * One Upstash REST command. Quiet by default: a failure is logged and
+ * becomes null. With `strict`, a failure throws, for callers that must
+ * not mistake an outage for zero.
+ */
+async function call<T>(path: string[], strict = false): Promise<T | null> {
   const cfg = kvConfig();
   if (!cfg) return null;
   const res = await fetch(
@@ -36,6 +59,7 @@ async function call<T>(path: string[]): Promise<T | null> {
   );
   if (!res.ok) {
     console.warn("[kv] request failed", res.status, path[0]);
+    if (strict) throw new Error(`KV ${path[0]} failed with ${res.status}`);
     return null;
   }
   const json = (await res.json()) as { result: T };
@@ -43,13 +67,34 @@ async function call<T>(path: string[]): Promise<T | null> {
 }
 
 /** Atomically increment a hash field by 1. Returns the new value, or null. */
-export function hincrby(key: string, field: string, by = 1) {
+export async function hincrby(key: string, field: string, by = 1) {
+  const mem = memoryStore();
+  if (mem) {
+    const hash = mem.get(key) ?? new Map<string, number>();
+    const next = (hash.get(field) ?? 0) + by;
+    hash.set(field, next);
+    mem.set(key, hash);
+    return next;
+  }
   return call<number>(["hincrby", key, field, String(by)]);
 }
 
-/** Read the full hash. Returns {} when KV is not configured. */
-export async function hgetall(key: string): Promise<Record<string, string>> {
-  const result = await call<unknown>(["hgetall", key]);
+/**
+ * Read the full hash. Returns {} when KV is not configured. A failed
+ * request also returns {} unless `strict` is set, in which case it throws.
+ */
+export async function hgetall(
+  key: string,
+  { strict = false }: { strict?: boolean } = {},
+): Promise<Record<string, string>> {
+  const mem = memoryStore();
+  if (mem) {
+    const out: Record<string, string> = {};
+    for (const [k, v] of mem.get(key) ?? []) out[k] = String(v);
+    return out;
+  }
+
+  const result = await call<unknown>(["hgetall", key], strict);
   if (!result) return {};
   // Upstash REST returns either an object or a flat [k, v, k, v] array
   // depending on version. Normalize both shapes.

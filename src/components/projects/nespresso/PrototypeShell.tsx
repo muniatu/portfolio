@@ -11,6 +11,8 @@ import { MenuProvider } from "./_menu-context";
 import { CartProvider } from "./_cart-context";
 import NespressoMenu from "./NespressoMenu";
 import NespressoCart from "./NespressoCart";
+import { trackEvent } from "@/lib/proto/events";
+import { readActiveSession } from "@/lib/proto/session";
 
 const DRAG_THRESHOLD = 4;
 const VELOCITY_DECAY = 0.94;
@@ -137,6 +139,12 @@ function ShellInner({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => () => cancelMomentum(), [cancelMomentum]);
+
+  // Inside a session (e.g. the talk's `?s=gif`), count this device once as
+  // having opened the prototype. It's the baseline for the live dashboard.
+  useEffect(() => {
+    if (readActiveSession()) trackEvent("prototype_opened");
+  }, []);
 
   // Embedded = inside the case-study iframe → fills the iframe.
   // Standalone = direct URL visit → centered phone-like column on a dark

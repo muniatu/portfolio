@@ -15,6 +15,20 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
+  async redirects() {
+    // Short links for the GIF talk: the audience opens the Nespresso
+    // prototype inside a session so their taps are counted apart from the
+    // portfolio's own numbers. `ensayo` is the rehearsal session.
+    const prototype = "/projects/nespresso-color-filter/homepage";
+    return [
+      { source: "/gif", destination: `${prototype}?s=gif`, permanent: false },
+      {
+        source: "/gif-ensayo",
+        destination: `${prototype}?s=ensayo`,
+        permanent: false,
+      },
+    ];
+  },
   async rewrites() {
     return [
       {

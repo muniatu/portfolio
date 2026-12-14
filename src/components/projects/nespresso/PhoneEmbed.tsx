@@ -1,19 +1,12 @@
 /**
- * Renders the iPhone mockup PNG with an iframe overlaid on the screen
- * area. The iframe loads a real prototype route, so navigation, drag,
- * cursor, and menu state all happen inside the iframe document.
+ * The case study's phone: the bare `PhoneFrame` with a lead-in line, a
+ * note on AI prototyping and a link to open the prototype on its own.
  *
  * Use from MDX:
  *   <PhoneEmbed src="/projects/nespresso-color-filter/homepage" />
  */
 
-const FRAME_W = 448;
-const FRAME_H = 916;
-const BEZEL_LEFT_PCT = 5.36;
-const BEZEL_RIGHT_PCT = 4.91;
-const BEZEL_TOP_PCT = 2.2;
-const BEZEL_BOTTOM_PCT = 2.2;
-const SCREEN_RADIUS = 60;
+import PhoneFrame, { PHONE_FRAME_W } from "./PhoneFrame";
 
 type Props = {
   src: string;
@@ -25,7 +18,7 @@ type Props = {
 
 export default function PhoneEmbed({
   src,
-  width = FRAME_W,
+  width = PHONE_FRAME_W,
   title = "Mobile prototype",
 }: Props) {
   return (
@@ -33,44 +26,11 @@ export default function PhoneEmbed({
       <p className="max-w-lg text-center text-[22px] mb-2 leading-snug text-white">
         Try purchasing some capsules with this prototype:
       </p>
-      <div
-        className="relative inline-block"
+      <PhoneFrame
+        src={src}
+        title={title}
         style={{ width: `min(100%, ${width}px)` }}
-      >
-        {/* Mockup PNG drives wrapper height via intrinsic aspect ratio. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/images/projects/nespresso/mockup/Phone.png"
-          alt=""
-          width={FRAME_W}
-          height={FRAME_H}
-          aria-hidden
-          draggable={false}
-          className="pointer-events-none relative z-20 block h-auto w-full select-none"
-        />
-
-        {/* Wrapper sized via insets — iframes default to 300×150 when
-            given width:auto/height:auto, so we drive the size with a
-            div and let the iframe fill it 100%. */}
-        <div
-          className="absolute z-10 overflow-hidden bg-white"
-          style={{
-            top: `${BEZEL_TOP_PCT}%`,
-            bottom: `${BEZEL_BOTTOM_PCT}%`,
-            left: `${BEZEL_LEFT_PCT}%`,
-            right: `${BEZEL_RIGHT_PCT}%`,
-            borderRadius: `${SCREEN_RADIUS}px`,
-          }}
-        >
-          <iframe
-            src={src}
-            title={title}
-            loading="lazy"
-            className="block h-full w-full bg-white"
-            style={{ border: "none" }}
-          />
-        </div>
-      </div>
+      />
 
       <p className="max-w-lg text-center text-[16px] my-2 italic leading-snug text-white/70">
         Prototyping is changing fast, with AI we can now build projects like
