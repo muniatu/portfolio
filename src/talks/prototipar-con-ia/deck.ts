@@ -40,10 +40,10 @@ export const slides: SlideMeta[] = [
   { slug: "sprint-que-es", title: "La semana del sprint", section: "Design sprints", theme: "light" },
   { slug: "nespresso-los-morados", title: "«Los morados»", section: "Design sprints", theme: "light" },
   { slug: "nespresso-prototipo", title: "El prototipo", section: "Design sprints", theme: "light" },
-  { slug: "nespresso-datos", title: "Los datos, en directo", section: "Design sprints" },
-  { slug: "nespresso-aprendizaje", title: "De cualitativo a cuantitativo", section: "Design sprints", draft: true },
+  { slug: "nespresso-datos", title: "Los datos, en directo", section: "Design sprints", theme: "light" },
+  { slug: "nespresso-aprendizaje", title: "De cualitativo a cuantitativo", section: "Design sprints", theme: "light" },
 
-  { slug: "aula", title: "La IA en el aula", section: "Aula", draft: true },
+  { slug: "aula", title: "Prototipado avanzado", section: "Aula", theme: "light" },
   { slug: "aula-proyecto-1", title: "Proyecto de estudiante 1", section: "Aula", draft: true },
   { slug: "aula-proyecto-2", title: "Proyecto de estudiante 2", section: "Aula", draft: true },
   { slug: "aula-proyecto-3", title: "Proyecto de estudiante 3", section: "Aula", draft: true },

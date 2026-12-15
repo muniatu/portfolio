@@ -1,6 +1,7 @@
 "use client";
 
 import { useBeats, useDeck } from "@/components/talk/DeckContext";
+import RainbowText from "@/components/talk/RainbowText";
 import { GIF_SLIDE } from "@/components/talk/gif-style";
 
 /** A purple close to Nespresso's capsules, used only on the word "morado". */
@@ -44,7 +45,7 @@ export default function NespressoLosMorados() {
       <p
         className={`absolute inset-x-[6vw] bottom-[8vh] text-[clamp(1.25rem,2.35vw,2.75rem)] font-semibold uppercase leading-[1.15] tracking-[-0.01em] ${show(3)}`}
       >
-        Un modelo mental por explorar.
+        <RainbowText>Un modelo mental por explorar.</RainbowText>
       </p>
     </div>
   );
