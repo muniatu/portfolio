@@ -1,4 +1,4 @@
-export type ToolCategory = "Design tool" | "Generative" | "Utility" | "Toy";
+export type ToolCategory = "Talk" | "Design tool" | "Generative" | "Utility" | "Toy";
 
 export type Tool = {
   slug: string;
@@ -11,6 +11,15 @@ export type Tool = {
 };
 
 export const tools: Tool[] = [
+  {
+    slug: "prototipar-con-ia",
+    name: "Prototipar con IA",
+    blurb:
+      "My Get Inspired Fest talk (in Spanish), built as a web deck: pretotyping at Softonic, design sprints at Nespresso, teaching, and building Bibready. A working prototype runs inside the slides.",
+    href: "/talks/prototipar-con-ia/hola",
+    category: "Talk",
+    year: "2026",
+  },
   {
     slug: "icon-stroke-lab",
     name: "Icon Stroke Lab",

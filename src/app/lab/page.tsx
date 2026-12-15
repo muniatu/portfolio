@@ -9,6 +9,7 @@ export const metadata = {
 };
 
 const categoryOrder: ToolCategory[] = [
+  "Talk",
   "Design tool",
   "Generative",
   "Utility",
