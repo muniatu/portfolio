@@ -1,14 +1,14 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { Canvas as R3FCanvas } from "@react-three/fiber";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 
-const HeroScene = dynamic(
-  () => import("@/components/canvas/sketches/HeroScene"),
-  { ssr: false }
-);
+// React.lazy, not next/dynamic: this renders inside the R3F canvas, whose
+// own renderer can't handle what next/dynamic passes to use() since
+// Next 16.4 ("unsupported type was passed to use()"). The canvas only
+// renders in the browser, so dynamic's ssr:false isn't needed here.
+const HeroScene = lazy(() => import("@/components/canvas/sketches/HeroScene"));
 
 const HIDDEN_ON = ["/projects/", "/photography/"];
 
