@@ -4,7 +4,9 @@
  * menu state all happen inside the iframe document.
  *
  * Bare on purpose: no captions or links. `PhoneEmbed` wraps it for the
- * case study; the talk's prototype slide uses it directly.
+ * case study; the talk's prototype slide uses it directly. For anything
+ * other than an iframe on the screen (a screen recording, say), use
+ * `PhoneShell`.
  *
  * Size it from outside with `className` / `style` on the wrapper. Give it
  * a width (the PNG's aspect ratio sets the height) or a height plus
@@ -20,6 +22,51 @@ const BEZEL_BOTTOM_PCT = 2.2;
 // 60px corners on the 448px-wide PNG, as percentages of the screen area
 // (≈402 × 876px) so the radius scales with the frame.
 const SCREEN_RADIUS = "14.92% / 6.85%";
+
+type ShellProps = {
+  /** What the screen shows. Fill the box: it is sized and clipped for you. */
+  children: React.ReactNode;
+  className?: string;
+  style?: React.CSSProperties;
+  /** Colour behind the screen's content while it loads. Defaults to white. */
+  screenColor?: string;
+};
+
+/** The mockup PNG with `children` on its screen, clipped to the screen's rounded corners. */
+export function PhoneShell({ children, className = "", style, screenColor = "#fff" }: ShellProps) {
+  return (
+    <div className={`relative inline-block ${className}`} style={style}>
+      {/* Mockup PNG drives wrapper height via intrinsic aspect ratio. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/images/projects/nespresso/mockup/Phone.png"
+        alt=""
+        width={PHONE_FRAME_W}
+        height={PHONE_FRAME_H}
+        aria-hidden
+        draggable={false}
+        className="pointer-events-none relative z-20 block h-full w-full select-none"
+      />
+
+      {/* Wrapper sized via insets — iframes default to 300×150 when
+          given width:auto/height:auto, so we drive the size with a
+          div and let the content fill it 100%. */}
+      <div
+        className="absolute z-10 overflow-hidden"
+        style={{
+          background: screenColor,
+          top: `${BEZEL_TOP_PCT}%`,
+          bottom: `${BEZEL_BOTTOM_PCT}%`,
+          left: `${BEZEL_LEFT_PCT}%`,
+          right: `${BEZEL_RIGHT_PCT}%`,
+          borderRadius: SCREEN_RADIUS,
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
 
 type Props = {
   src: string;
@@ -50,43 +97,16 @@ export default function PhoneFrame({
   screenColor = "#fff",
 }: Props) {
   return (
-    <div className={`relative inline-block ${className}`} style={style}>
-      {/* Mockup PNG drives wrapper height via intrinsic aspect ratio. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/images/projects/nespresso/mockup/Phone.png"
-        alt=""
-        width={PHONE_FRAME_W}
-        height={PHONE_FRAME_H}
-        aria-hidden
-        draggable={false}
-        className="pointer-events-none relative z-20 block h-full w-full select-none"
+    <PhoneShell className={className} style={style} screenColor={screenColor}>
+      <iframe
+        ref={onIframe}
+        src={src}
+        title={title}
+        loading={loading}
+        onLoad={onLoad}
+        className={`block h-full w-full bg-white ${iframeClassName}`}
+        style={{ border: "none" }}
       />
-
-      {/* Wrapper sized via insets — iframes default to 300×150 when
-          given width:auto/height:auto, so we drive the size with a
-          div and let the iframe fill it 100%. */}
-      <div
-        className="absolute z-10 overflow-hidden"
-        style={{
-          background: screenColor,
-          top: `${BEZEL_TOP_PCT}%`,
-          bottom: `${BEZEL_BOTTOM_PCT}%`,
-          left: `${BEZEL_LEFT_PCT}%`,
-          right: `${BEZEL_RIGHT_PCT}%`,
-          borderRadius: SCREEN_RADIUS,
-        }}
-      >
-        <iframe
-          ref={onIframe}
-          src={src}
-          title={title}
-          loading={loading}
-          onLoad={onLoad}
-          className={`block h-full w-full bg-white ${iframeClassName}`}
-          style={{ border: "none" }}
-        />
-      </div>
-    </div>
+    </PhoneShell>
   );
 }
