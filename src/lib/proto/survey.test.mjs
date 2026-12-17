@@ -1,10 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { surveyHashFor, surveyVotedKeyFor } from "./session.ts";
 import {
   SURVEY_LEVELS,
   parseLevel,
-  surveyHashFor,
-  surveyVotedKeyFor,
   surveyCounts,
 } from "./survey.ts";
 
@@ -24,10 +23,10 @@ test("parseLevel accepts only the integers 1 to 5", () => {
 });
 
 test("each session has its own hash and its own once-per-phone flag", () => {
-  assert.equal(surveyHashFor("gif"), "talk:survey:gif");
-  assert.equal(surveyHashFor("ensayo"), "talk:survey:ensayo");
-  assert.equal(surveyVotedKeyFor("gif"), "talk-survey-voted:gif");
-  assert.equal(surveyVotedKeyFor("ensayo"), "talk-survey-voted:ensayo");
+  assert.equal(surveyHashFor("gif"), "talk:survey:gif:r2");
+  assert.equal(surveyHashFor("ensayo"), "talk:survey:ensayo:r2");
+  assert.equal(surveyVotedKeyFor("gif"), "talk-survey-voted:gif:r2");
+  assert.equal(surveyVotedKeyFor("ensayo"), "talk-survey-voted:ensayo:r2");
 });
 
 test("surveyCounts reads the hash into five counts and a total", () => {

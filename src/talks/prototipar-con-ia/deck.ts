@@ -44,10 +44,12 @@ export const slides: SlideMeta[] = [
   { slug: "nespresso-aprendizaje", title: "De cualitativo a cuantitativo", section: "Design sprints", theme: "light" },
 
   { slug: "aula", title: "Prototipado avanzado", section: "Aula", theme: "light" },
+  { slug: "aula-inmersivas-vs-producto", title: "Experiencias inmersivas vs diseño de producto digital", section: "Aula", theme: "light" },
   { slug: "herramientas", title: "Herramientas clave", section: "Aula", theme: "light" },
+  { slug: "yui-prototipo", title: "Yui, de Laura Gutiérrez Larrañaga", section: "Aula", theme: "light" },
+  { slug: "aula-no-miris", title: "No miris, de Elena Lara", section: "Aula", theme: "light" },
+  { slug: "aula-no-miris-web", title: "No miris: del espacio a la web", section: "Aula", theme: "light" },
   { slug: "aula-proyecto-1", title: "Alçar, de Ana Anes", section: "Aula", theme: "light" },
-  { slug: "aula-proyecto-2", title: "Proyecto de estudiante 2", section: "Aula", draft: true },
-  { slug: "aula-proyecto-3", title: "Proyecto de estudiante 3", section: "Aula", draft: true },
 
   { slug: "bibready", title: "Convirtiendo una idea en un negocio", section: "Bibready", theme: "light" },
   { slug: "bibready-origen", title: "El origen de la idea", section: "Bibready", theme: "light" },

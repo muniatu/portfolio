@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { hgetall, hincrby, isKvAvailable } from "@/lib/proto/kv";
 import { isCrossSite } from "@/lib/proto/request-guard";
-import { parseSession } from "@/lib/proto/session";
-import { parseLevel, surveyCounts, surveyHashFor } from "@/lib/proto/survey";
+import { parseSession, surveyHashFor } from "@/lib/proto/session";
+import { parseLevel, surveyCounts } from "@/lib/proto/survey";
 
 export const runtime = "edge";
 
