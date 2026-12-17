@@ -1,14 +1,9 @@
 "use client";
 
-import {
-  ReactNode,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { ReactNode, useCallback, useEffect, useRef } from "react";
 import { MenuProvider } from "./_menu-context";
 import { CartProvider } from "./_cart-context";
+import { useEmbedded } from "./_use-embedded";
 import NespressoMenu from "./NespressoMenu";
 import NespressoCart from "./NespressoCart";
 import { trackEvent } from "@/lib/proto/events";
@@ -149,26 +144,25 @@ function ShellInner({ children }: { children: ReactNode }) {
   // Embedded = inside the case-study iframe → fills the iframe.
   // Standalone = direct URL visit → centered phone-like column on a dark
   // backdrop with rounded corners + shadow on desktop, full-screen on mobile.
-  const [embedded, setEmbedded] = useState(false);
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      setEmbedded(window.self !== window.top);
-    }
-  }, []);
+  // Both are pinned to the viewport (`fixed inset-0`), so the document never
+  // scrolls: only the prototype's own scroller does. On a phone that keeps
+  // it the visible height as the browser's address bar shows and hides,
+  // instead of letting the page scroll past it onto the dark backdrop.
+  const embedded = useEmbedded();
 
   return (
     <div
       className={
         embedded
-          ? "min-h-svh"
-          : "flex min-h-svh items-stretch justify-center bg-stone-900 sm:items-center sm:p-6"
+          ? "fixed inset-0"
+          : "fixed inset-0 flex items-stretch justify-center bg-stone-900 sm:items-center sm:p-6"
       }
     >
       <div
         className={
           embedded
-            ? "relative h-svh w-full overflow-hidden bg-white"
-            : "relative h-svh w-full max-w-[448px] overflow-hidden bg-white sm:h-[92svh] sm:max-h-[920px] sm:rounded-[40px] sm:shadow-2xl sm:shadow-black/40"
+            ? "relative h-full w-full overflow-hidden bg-white"
+            : "relative h-full w-full max-w-[448px] overflow-hidden bg-white sm:h-[92svh] sm:max-h-[920px] sm:rounded-[40px] sm:shadow-2xl sm:shadow-black/40"
         }
         onPointerMove={onPointerMove}
         onPointerDown={onPointerDown}

@@ -17,10 +17,16 @@ import AulaProyecto1 from "./AulaProyecto1";
 import AulaProyecto2 from "./AulaProyecto2";
 import AulaProyecto3 from "./AulaProyecto3";
 import Bibready from "./Bibready";
-import BibreadyIdea from "./BibreadyIdea";
+import BibreadyOrigen from "./BibreadyOrigen";
+import BibreadyProblema from "./BibreadyProblema";
 import BibreadyMvp from "./BibreadyMvp";
-import BibreadyProducto from "./BibreadyProducto";
+import BibreadyTraccion from "./BibreadyTraccion";
+import BibreadyLegends from "./BibreadyLegends";
+import BibreadyOrganizadores from "./BibreadyOrganizadores";
+import Herramientas from "./Herramientas";
+import Bibliografia from "./Bibliografia";
 import Gracias from "./Gracias";
+import Encuesta from "./Encuesta";
 
 /** Slide components by slug. Every slug in ../deck.ts needs an entry here. */
 export const slideComponents: Record<string, ComponentType> = {
@@ -42,8 +48,14 @@ export const slideComponents: Record<string, ComponentType> = {
   "aula-proyecto-2": AulaProyecto2,
   "aula-proyecto-3": AulaProyecto3,
   bibready: Bibready,
-  "bibready-idea": BibreadyIdea,
+  "bibready-origen": BibreadyOrigen,
+  "bibready-problema": BibreadyProblema,
   "bibready-mvp": BibreadyMvp,
-  "bibready-producto": BibreadyProducto,
+  "bibready-traccion": BibreadyTraccion,
+  "bibready-legends": BibreadyLegends,
+  "bibready-organizadores": BibreadyOrganizadores,
+  herramientas: Herramientas,
+  bibliografia: Bibliografia,
   gracias: Gracias,
+  encuesta: Encuesta,
 };

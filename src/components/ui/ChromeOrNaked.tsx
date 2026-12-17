@@ -20,8 +20,12 @@ const NAKED_SUFFIXES = ["/homepage", "/coffee-plp"];
 /** Talks are full-screen slideshows with their own frame. */
 const NAKED_PREFIX = "/talks";
 
+/** Full-screen pages the talk's audience opens on their phones. */
+const NAKED_PATHS = ["/voto"];
+
 function isNaked(pathname: string) {
   return (
+    NAKED_PATHS.includes(pathname) ||
     pathname === NAKED_PREFIX ||
     pathname.startsWith(NAKED_PREFIX + "/") ||
     NAKED_SUFFIXES.some((suffix) => pathname.endsWith(suffix))
