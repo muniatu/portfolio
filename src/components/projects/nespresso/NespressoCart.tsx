@@ -376,10 +376,10 @@ export default function NespressoCart() {
                         );
                         if (f) setFrequency(f);
                       }}
-                      className="absolute inset-0 cursor-pointer appearance-none bg-transparent px-4 text-[14px] text-black focus:outline-none"
+                      className="absolute inset-0 cursor-pointer appearance-none bg-transparent px-4 text-[14px] text-transparent focus:outline-none"
                     >
                       {FREQUENCIES.map((f) => (
-                        <option key={f.label} value={f.label}>
+                        <option key={f.label} value={f.label} className="text-black">
                           {f.label} · {percent(f.discount)} off
                         </option>
                       ))}
