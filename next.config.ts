@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { bibliographyRedirects } from "./src/talks/prototipar-con-ia/bibliography";
 
 const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
@@ -27,6 +28,10 @@ const nextConfig: NextConfig = {
         destination: `${prototype}?s=ensayo`,
         permanent: false,
       },
+      // The talk's satisfaction survey, live and rehearsal.
+      { source: "/voto-ensayo", destination: "/voto?s=ensayo", permanent: false },
+      // The talk's reading list: /b/<slug> → the source.
+      ...bibliographyRedirects(),
     ];
   },
   async rewrites() {

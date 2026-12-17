@@ -44,14 +44,20 @@ export const slides: SlideMeta[] = [
   { slug: "nespresso-aprendizaje", title: "De cualitativo a cuantitativo", section: "Design sprints", theme: "light" },
 
   { slug: "aula", title: "Prototipado avanzado", section: "Aula", theme: "light" },
+  { slug: "herramientas", title: "Herramientas clave", section: "Aula", theme: "light" },
   { slug: "aula-proyecto-1", title: "Alçar, de Ana Anes", section: "Aula", theme: "light" },
   { slug: "aula-proyecto-2", title: "Proyecto de estudiante 2", section: "Aula", draft: true },
   { slug: "aula-proyecto-3", title: "Proyecto de estudiante 3", section: "Aula", draft: true },
 
-  { slug: "bibready", title: "Bibready", section: "Bibready", draft: true },
-  { slug: "bibready-idea", title: "La idea", section: "Bibready", draft: true },
-  { slug: "bibready-mvp", title: "El MVP", section: "Bibready", draft: true },
-  { slug: "bibready-producto", title: "El producto", section: "Bibready", draft: true },
+  { slug: "bibready", title: "Convirtiendo una idea en un negocio", section: "Bibready", theme: "light" },
+  { slug: "bibready-origen", title: "El origen de la idea", section: "Bibready", theme: "light" },
+  { slug: "bibready-problema", title: "El problema", section: "Bibready", theme: "light" },
+  { slug: "bibready-mvp", title: "El MVP", section: "Bibready", theme: "light" },
+  { slug: "bibready-traccion", title: "Tracción", section: "Bibready", theme: "light" },
+  { slug: "bibready-legends", title: "We are the last-minute legends", section: "Bibready", theme: "light" },
+  { slug: "bibready-organizadores", title: "Vender antes de construir", section: "Bibready", theme: "light" },
 
-  { slug: "gracias", title: "Gracias", section: "Cierre", draft: true },
+  { slug: "bibliografia", title: "Bibliografía", section: "Cierre", theme: "light" },
+  { slug: "gracias", title: "Gracias", section: "Cierre", theme: "light" },
+  { slug: "encuesta", title: "Encuesta", section: "Cierre", theme: "light" },
 ];

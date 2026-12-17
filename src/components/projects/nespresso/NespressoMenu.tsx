@@ -3,6 +3,7 @@
 import { CSSProperties } from "react";
 import Link from "next/link";
 import { useMenu } from "./_menu-context";
+import { useEmbedded } from "./_use-embedded";
 
 const PRIMARY: { label: string; href?: string }[] = [
   { label: "Coffee", href: "/projects/nespresso-color-filter/coffee-plp" },
@@ -42,6 +43,7 @@ function reveal(open: boolean, delayMs: number): CSSProperties {
  */
 export default function NespressoMenu() {
   const { open, toggle } = useMenu();
+  const embedded = useEmbedded();
 
   return (
     <div
@@ -55,11 +57,16 @@ export default function NespressoMenu() {
         transition: `opacity ${open ? ENTER_MS : EXIT_MS}ms ${EASE}`,
       }}
     >
-      {/* Spacer reserves room for status bar (60) + nav pill area (~76) */}
-      <div className="h-[136px] shrink-0" />
+      {/* Spacer reserves room for the nav pill area (~76), plus the mock
+          status bar (60) when embedded in the phone mockup. */}
+      <div className={`shrink-0 ${embedded ? "h-[136px]" : "h-[76px]"}`} />
 
-      {/* Scrollable menu body */}
-      <div data-lenis-prevent className="flex flex-1 flex-col overflow-y-auto px-6 pb-8">
+      {/* Scrollable menu body. Its rows never shrink: on a short screen the
+          body scrolls instead of squashing the search pill. */}
+      <div
+        data-lenis-prevent
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-6 pb-8 [&>*]:shrink-0"
+      >
         {/* Search */}
         <div
           className="flex h-12 items-center justify-between rounded-full border border-stone-200 bg-white px-5 text-[15px] text-stone-500"

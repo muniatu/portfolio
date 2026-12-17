@@ -14,6 +14,9 @@ const RECORDING = "/videos/talks/alcar.mp4";
 /** The recording's first frame, shown until the video can play. */
 const POSTER = "/images/talks/alcar-poster.jpg";
 
+/** The live project, opened in a new tab from the slide. */
+const SITE_URL = "https://alcaranaanes.netlify.app/";
+
 /** The site's background, behind the screen before the poster paints. */
 const SCREEN_COLOR = "#1f1c12";
 
@@ -61,7 +64,7 @@ export default function AulaProyecto1() {
           </div>
         </div>
 
-        <div className="max-w-[44vw]">
+        <div className="max-w-[32vw]">
           <p className="text-[clamp(0.85rem,1.2vw,1.5rem)] font-medium uppercase tracking-[0.08em] text-black/45">
             LCI Barcelona · Proyecto de estudiante
           </p>
@@ -75,6 +78,14 @@ export default function AulaProyecto1() {
             Una instalación inmersiva y un archivo participativo de voces: ¿qué pasa cuando un
             cuerpo resiste?
           </p>
+          <a
+            href={SITE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-[2.5vh] inline-block text-[clamp(1rem,1.6vw,2rem)] font-semibold leading-[1.3] tracking-[-0.01em] underline decoration-black/25 underline-offset-[0.2em] transition-colors hover:decoration-black"
+          >
+            alcaranaanes.netlify.app ↗
+          </a>
 
           <div className="mt-[5vh] border-t border-black/15 pt-[2.5vh]">
             <p className="text-[clamp(0.85rem,1.2vw,1.5rem)] font-medium uppercase tracking-[0.08em] text-black/45">

@@ -13,6 +13,7 @@ const categoryOrder: ToolCategory[] = [
   "Generative",
   "Utility",
   "Toy",
+  "Talk",
 ];
 
 function groupByCategory(tools: Tool[]) {
@@ -30,6 +31,7 @@ function groupByCategory(tools: Tool[]) {
 export default function LabPage() {
   const allTools = getTools();
   const grouped = groupByCategory(allTools);
+  const toolCount = allTools.filter((t) => t.category !== "Talk").length;
 
   return (
     <main className="min-h-screen flex flex-col pt-40 px-8 pb-12 bg-[var(--color-background)]">
@@ -74,7 +76,7 @@ export default function LabPage() {
             >
               <div className="pt-2 flex gap-2 flex-wrap">
                 <span className="text-[10px] uppercase tracking-[0.2em] text-white/30 border border-white/10 rounded-full px-3 py-1">
-                  {allTools.length} {allTools.length === 1 ? "tool" : "tools"}
+                  {toolCount} {toolCount === 1 ? "tool" : "tools"}
                 </span>
                 {grouped.map(({ category }) => (
                   <span

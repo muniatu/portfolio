@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useCart } from "./_cart-context";
+import { useEmbedded } from "./_use-embedded";
 import capsulesData from "./capsules.json";
 import { trackEvent } from "@/lib/proto/events";
 
@@ -131,6 +132,8 @@ function MinusIcon() {
 
 export default function NespressoCart() {
   const { cart, open, setOpen, setQty, remove, clear, totalItems } = useCart();
+  // Below the mock status bar in the phone mockup; full screen otherwise.
+  const embedded = useEmbedded();
   const [checkedOut, setCheckedOut] = useState(false);
   const [subscribe, setSubscribe] = useState(false);
   const [frequency, setFrequency] = useState(FREQUENCIES[0]);
@@ -185,7 +188,7 @@ export default function NespressoCart() {
       data-lenis-prevent
       data-nespresso-menu
       aria-hidden={!open}
-      className={`absolute inset-x-0 bottom-0 top-[60px] z-30 flex flex-col bg-white transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+      className={`absolute inset-x-0 bottom-0 ${embedded ? "top-[60px]" : "top-0"} z-30 flex flex-col bg-white transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
         open ? "translate-x-0" : "pointer-events-none translate-x-full"
       }`}
     >
