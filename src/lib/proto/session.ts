@@ -15,12 +15,12 @@ export type ProtoSession = (typeof PROTO_SESSIONS)[number];
  * The counting round. Every talk session's keys (events, survey votes and
  * the once-per-browser flags) carry it, so bumping it starts every counter
  * at zero and lets phones that already took part count again. The old
- * keys stay in Redis, unread. Round 2 cleared the test runs before the
- * Get Inspired Fest talk (December 2026).
+ * keys stay in Redis, unread. Rounds 2 and 3 cleared the test runs before
+ * the Get Inspired Fest talk (December 2026).
  */
-export const SESSION_ROUND = "r2";
+export const SESSION_ROUND = "r3";
 
-/** A session plus the round, as it appears in storage keys: `gif:r2`. */
+/** A session plus the round, as it appears in storage keys: `gif:r3`. */
 export function sessionKey(session: ProtoSession): string {
   return `${session}:${SESSION_ROUND}`;
 }
