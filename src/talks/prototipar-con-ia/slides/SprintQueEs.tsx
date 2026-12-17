@@ -14,14 +14,13 @@ const DAYS = [
 
 /**
  * The sprint week as an agenda, beside a photo from a real sprint. The week
- * shows faintly; each press lights the next day, Thursday biggest, and a
- * last press brings in what AI changed.
+ * shows faintly; each press lights the next day, Thursday biggest. What AI
+ * changed is told later, with the Nespresso prototype.
  */
 export default function SprintQueEs() {
-  const beat = useBeats(DAYS.length + 1);
+  const beat = useBeats(DAYS.length);
   const { instant } = useDeck();
   const motion = instant ? "transition-none" : "transition-all duration-500 ease-out";
-  const showAi = beat > DAYS.length;
 
   return (
     <div className={GIF_SLIDE}>
@@ -57,16 +56,6 @@ export default function SprintQueEs() {
               );
             })}
           </ol>
-
-          <p
-            className={`ml-[11vw] mt-[5vh] text-[clamp(1.1rem,2vw,2.4rem)] font-semibold leading-[1.15] tracking-[-0.02em] ${motion} ${
-              showAi ? "translate-y-0 opacity-100" : "translate-y-[1.5vh] opacity-0"
-            }`}
-          >
-            <span className="text-black/45">Antes, un prototipo limitado nos llevaba el jueves entero.</span>
-            <br />
-            Hoy, con IA, un prototipo totalmente funcional, una mañana.
-          </p>
         </div>
 
         <div className="relative hidden aspect-[1156/1536] h-full max-h-full overflow-hidden rounded-xl md:block">
