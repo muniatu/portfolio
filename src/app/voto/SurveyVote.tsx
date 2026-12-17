@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { ProtoSession } from "@/lib/proto/session";
-import { SURVEY_LEVELS, parseLevel, surveyVotedKeyFor, type SurveyLevel } from "@/lib/proto/survey";
+import { surveyVotedKeyFor, type ProtoSession } from "@/lib/proto/session";
+import { SURVEY_LEVELS, parseLevel, type SurveyLevel } from "@/lib/proto/survey";
 
 type State =
   | { kind: "loading" }

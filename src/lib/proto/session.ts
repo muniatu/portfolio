@@ -11,6 +11,20 @@ export const PROTO_SESSIONS = ["gif", "ensayo"] as const;
 
 export type ProtoSession = (typeof PROTO_SESSIONS)[number];
 
+/**
+ * The counting round. Every talk session's keys (events, survey votes and
+ * the once-per-browser flags) carry it, so bumping it starts every counter
+ * at zero and lets phones that already took part count again. The old
+ * keys stay in Redis, unread. Round 2 cleared the test runs before the
+ * Get Inspired Fest talk (December 2026).
+ */
+export const SESSION_ROUND = "r2";
+
+/** A session plus the round, as it appears in storage keys: `gif:r2`. */
+export function sessionKey(session: ProtoSession): string {
+  return `${session}:${SESSION_ROUND}`;
+}
+
 const BASE_HASH = "nespresso:events";
 const BASE_DEDUPE_PREFIX = "nespresso-evt:";
 const STORAGE_KEY = "nespresso-session";
@@ -25,12 +39,12 @@ export function parseSession(value: unknown): ProtoSession | null {
 
 /** Redis hash holding the counters for a session (or the portfolio's). */
 export function eventsHashFor(session: ProtoSession | null): string {
-  return session ? `${BASE_HASH}:${session}` : BASE_HASH;
+  return session ? `${BASE_HASH}:${sessionKey(session)}` : BASE_HASH;
 }
 
 /** localStorage prefix for the once-per-browser dedupe flags. */
 export function dedupePrefixFor(session: ProtoSession | null): string {
-  return session ? `${BASE_DEDUPE_PREFIX}${session}:` : BASE_DEDUPE_PREFIX;
+  return session ? `${BASE_DEDUPE_PREFIX}${sessionKey(session)}:` : BASE_DEDUPE_PREFIX;
 }
 
 /**
@@ -58,4 +72,14 @@ export function readActiveSession(): ProtoSession | null {
     /* storage disabled: the URL value still counts for this page */
     return fromUrl;
   }
+}
+
+/** Redis hash holding a session's votes, one field per level. */
+export function surveyHashFor(session: ProtoSession): string {
+  return `talk:survey:${sessionKey(session)}`;
+}
+
+/** localStorage key that remembers this phone's vote in a session. */
+export function surveyVotedKeyFor(session: ProtoSession): string {
+  return `talk-survey-voted:${sessionKey(session)}`;
 }

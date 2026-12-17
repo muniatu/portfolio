@@ -13,9 +13,10 @@ import NespressoPrototipo from "./NespressoPrototipo";
 import NespressoDatos from "./NespressoDatos";
 import NespressoAprendizaje from "./NespressoAprendizaje";
 import Aula from "./Aula";
+import AulaInmersivasVsProducto from "./AulaInmersivasVsProducto";
+import AulaNoMiris from "./AulaNoMiris";
+import AulaNoMirisWeb from "./AulaNoMirisWeb";
 import AulaProyecto1 from "./AulaProyecto1";
-import AulaProyecto2 from "./AulaProyecto2";
-import AulaProyecto3 from "./AulaProyecto3";
 import Bibready from "./Bibready";
 import BibreadyOrigen from "./BibreadyOrigen";
 import BibreadyProblema from "./BibreadyProblema";
@@ -24,6 +25,7 @@ import BibreadyTraccion from "./BibreadyTraccion";
 import BibreadyLegends from "./BibreadyLegends";
 import BibreadyOrganizadores from "./BibreadyOrganizadores";
 import Herramientas from "./Herramientas";
+import YuiPrototipo from "./YuiPrototipo";
 import Bibliografia from "./Bibliografia";
 import Gracias from "./Gracias";
 import Encuesta from "./Encuesta";
@@ -44,9 +46,10 @@ export const slideComponents: Record<string, ComponentType> = {
   "nespresso-datos": NespressoDatos,
   "nespresso-aprendizaje": NespressoAprendizaje,
   aula: Aula,
+  "aula-inmersivas-vs-producto": AulaInmersivasVsProducto,
+  "aula-no-miris": AulaNoMiris,
+  "aula-no-miris-web": AulaNoMirisWeb,
   "aula-proyecto-1": AulaProyecto1,
-  "aula-proyecto-2": AulaProyecto2,
-  "aula-proyecto-3": AulaProyecto3,
   bibready: Bibready,
   "bibready-origen": BibreadyOrigen,
   "bibready-problema": BibreadyProblema,
@@ -55,6 +58,7 @@ export const slideComponents: Record<string, ComponentType> = {
   "bibready-legends": BibreadyLegends,
   "bibready-organizadores": BibreadyOrganizadores,
   herramientas: Herramientas,
+  "yui-prototipo": YuiPrototipo,
   bibliografia: Bibliografia,
   gracias: Gracias,
   encuesta: Encuesta,

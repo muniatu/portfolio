@@ -1,11 +1,12 @@
-import type { ProtoSession } from "./session";
 
 /**
  * The talk's closing satisfaction survey: five levels, one tap per phone.
  * Votes are counters in a Redis hash per session (`gif` live, `ensayo`
  * rehearsal), next to the prototype's event counters.
  *
- * No value imports on purpose, so the Node test runner can load it directly.
+ * Its storage keys live in `session.ts` with the other per-session keys.
+ *
+ * No imports on purpose, so the Node test runner can load it directly.
  */
 export type SurveyLevel = 1 | 2 | 3 | 4 | 5;
 
@@ -28,16 +29,6 @@ export function parseLevel(value: unknown): SurveyLevel | null {
   return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 5
     ? (value as SurveyLevel)
     : null;
-}
-
-/** Redis hash holding a session's votes, one field per level. */
-export function surveyHashFor(session: ProtoSession): string {
-  return `talk:survey:${session}`;
-}
-
-/** localStorage key that remembers this phone's vote in a session. */
-export function surveyVotedKeyFor(session: ProtoSession): string {
-  return `talk-survey-voted:${session}`;
 }
 
 /** The raw hash as five counts and their total. Unknown fields and bad values count as nothing. */

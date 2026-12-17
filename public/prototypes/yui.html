@@ -1,0 +1,1062 @@
+<!doctype html>
+<!-- Yui, by Laura Gutiérrez Larrañaga (LABASAD, Máster Online en Diseño Web y
+     App: UX/UI). A mid-fi prototype made as a Claude artifact
+     (https://claude.ai/artifact/ByUXhsdKqBxC3ZG6cVgFqm). Hosted copy for the
+     "Prototipar con IA" talk: the artifact document only, without claude.ai's
+     frame runtime. Forced to the light theme to match the slides. -->
+<html lang="en" data-theme="light"><head><script>/* ?embed: shown inside the talk's phone mockup */if(/[?&]embed\b/.test(location.search))document.documentElement.classList.add("embed")</script><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Yui Prototype</title>
+<style>
+  /* Layout concept: single phone frame, screens stacked and toggled, instant swaps, no motion */
+  :root{
+    --white:#ffffff;
+    --black:#141414;
+    --gray-1:#f3f3f3;
+    --gray-2:#d8d8d8;
+    --gray-3:#8a8a8a;
+    --bg:#e9e9e9;
+    --surface:var(--white);
+    --text:var(--black);
+    --text-secondary:var(--gray-3);
+    --border:var(--gray-2);
+    --fill:var(--gray-2);
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --white:#1b1b1b;
+      --black:#f2f2f2;
+      --gray-1:#242424;
+      --gray-2:#3c3c3c;
+      --gray-3:#9c9c9c;
+      --bg:#0e0e0e;
+      --surface:#1b1b1b;
+      --text:#f2f2f2;
+      --text-secondary:#9c9c9c;
+      --border:#3c3c3c;
+      --fill:#3c3c3c;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --white:#1b1b1b;
+    --black:#f2f2f2;
+    --gray-1:#242424;
+    --gray-2:#3c3c3c;
+    --gray-3:#9c9c9c;
+    --bg:#0e0e0e;
+    --surface:#1b1b1b;
+    --text:#f2f2f2;
+    --text-secondary:#9c9c9c;
+    --border:#3c3c3c;
+    --fill:#3c3c3c;
+    color-scheme: dark;
+  }
+
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    padding-block:32px;
+    padding-inline:16px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:14px;
+    min-height:100%;
+  }
+  .meta-label{
+    font-size:11px;
+    color:var(--text-secondary);
+    letter-spacing:0.04em;
+    text-transform:uppercase;
+  }
+  .device{
+    width:100%;
+    max-width:390px;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:4px;
+    position:relative;
+    overflow:hidden;
+    min-height:740px;
+  }
+  .screen{
+    display:none;
+    flex-direction:column;
+    min-height:740px;
+    position:relative;
+  }
+  .screen.active{display:flex;}
+  .screen-tag{
+    position:absolute;
+    top:6px;
+    left:6px;
+    font-size:10px;
+    color:var(--text-secondary);
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:4px;
+    padding:2px 6px;
+    z-index:6;
+  }
+  .topbar{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:36px 16px 4px;
+    min-height:28px;
+  }
+  .back-btn{
+    appearance:none;
+    background:none;
+    border:none;
+    color:var(--text);
+    font-size:20px;
+    line-height:1;
+    cursor:pointer;
+    padding:4px 6px 4px 0;
+  }
+  .header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:36px 16px 10px;
+  }
+  .wordmark{
+    font-size:20px;
+    font-weight:600;
+    letter-spacing:0.01em;
+  }
+  .icon-btn{
+    appearance:none;
+    background:none;
+    border:1px solid var(--border);
+    color:var(--text);
+    font-size:11px;
+    border-radius:4px;
+    padding:6px 8px;
+    cursor:pointer;
+  }
+  .content{
+    flex:1;
+    padding:4px 16px 16px;
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+    overflow-y:auto;
+  }
+  .card{
+    background:var(--gray-1);
+    border:1px solid var(--border);
+    border-radius:4px;
+    padding:14px;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .card-title{
+    font-size:13px;
+    font-weight:600;
+    text-decoration:underline;
+    text-underline-offset:3px;
+  }
+  .card-list{
+    list-style:none;
+    margin:0;
+    padding:0;
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+    font-size:13px;
+  }
+  .card-list li{
+    display:flex;
+    gap:6px;
+  }
+  .card-list li::before{
+    content:"•";
+    color:var(--text-secondary);
+  }
+  .clickable{cursor:pointer;}
+  .section-label{
+    font-size:15px;
+    font-weight:600;
+  }
+  .for-you-item{
+    font-size:13px;
+    line-height:1.5;
+    padding:10px 0;
+    border-top:1px solid var(--border);
+    cursor:pointer;
+  }
+  .for-you-item:first-of-type{border-top:none;}
+
+  .search-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .search-bar{
+    flex:1;
+    border:1px solid var(--border);
+    border-radius:4px;
+    padding:10px 12px;
+    font-size:13px;
+    color:var(--text-secondary);
+    background:var(--surface);
+    min-width:0;
+  }
+  .search-bar:focus{outline:1px solid var(--text);}
+  .wishlist-btn{
+    appearance:none;
+    background:none;
+    border:none;
+    color:var(--text);
+    font-size:13px;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+
+  .tile-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+  }
+  .tile{
+    aspect-ratio:1/0.75;
+    background:var(--fill);
+    border-radius:4px;
+    display:flex;
+    align-items:flex-end;
+    padding:8px 10px;
+    font-size:13px;
+    font-weight:600;
+    cursor:pointer;
+    min-width:0;
+  }
+
+  .toggle-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-size:13px;
+  }
+  .toggle{
+    width:34px;
+    height:18px;
+    border-radius:9px;
+    background:var(--fill);
+    border:1px solid var(--border);
+    position:relative;
+    cursor:pointer;
+    flex:none;
+  }
+  .toggle .knob{
+    position:absolute;
+    top:1px;
+    left:1px;
+    width:14px;
+    height:14px;
+    border-radius:50%;
+    background:var(--text);
+    transition:none;
+  }
+  .toggle.on .knob{left:17px;}
+
+  .avatar{
+    width:56px;
+    height:56px;
+    border-radius:50%;
+    background:var(--fill);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:10px;
+    color:var(--text-secondary);
+    flex:none;
+    text-align:center;
+    line-height:1.2;
+  }
+  .avatar.sm{width:40px;height:40px;}
+  .avatar.lg{width:72px;height:72px;font-size:11px;}
+
+  .suggested-row{
+    display:flex;
+    gap:16px;
+  }
+  .suggested-item{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:6px;
+    font-size:11px;
+    cursor:pointer;
+    flex:1;
+    min-width:0;
+  }
+
+  .listing-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px 10px;
+  }
+  .listing-card{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    cursor:pointer;
+    min-width:0;
+  }
+  .listing-img{
+    aspect-ratio:1/0.85;
+    background:var(--fill);
+    border-radius:4px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:10px;
+    color:var(--text-secondary);
+    text-align:center;
+    padding:6px;
+  }
+  .listing-caption{
+    font-size:12px;
+    line-height:1.3;
+  }
+  .via-tag{
+    font-size:10px;
+    color:var(--text-secondary);
+  }
+
+  .profile-row{
+    display:flex;
+    gap:12px;
+    align-items:center;
+  }
+  .profile-name{
+    font-size:17px;
+    font-weight:600;
+  }
+  .profile-sub{
+    font-size:12px;
+    color:var(--text-secondary);
+  }
+  .body-copy{
+    font-size:13px;
+    line-height:1.55;
+  }
+  .token-row{
+    font-size:14px;
+    font-weight:600;
+  }
+  .link-text{
+    appearance:none;
+    background:none;
+    border:none;
+    color:var(--text);
+    text-decoration:underline;
+    text-underline-offset:3px;
+    font-size:13px;
+    cursor:pointer;
+    padding:0;
+    text-align:left;
+  }
+  .link-text.muted{color:var(--text-secondary);}
+
+  .btn-primary{
+    appearance:none;
+    background:var(--text);
+    color:var(--surface);
+    border:none;
+    border-radius:4px;
+    padding:13px 16px;
+    font-size:15px;
+    font-weight:600;
+    width:100%;
+    cursor:pointer;
+  }
+  .btn-primary:disabled{
+    background:var(--fill);
+    color:var(--text-secondary);
+    cursor:not-allowed;
+  }
+  .helper-text{
+    font-size:12px;
+    color:var(--text-secondary);
+  }
+
+  .slot-list{
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+  }
+  .slot-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:10px 0;
+    border-bottom:1px solid var(--border);
+    cursor:pointer;
+    font-size:13px;
+  }
+  .slot-row:last-child{border-bottom:none;}
+  .checkbox{
+    width:18px;
+    height:18px;
+    border:1px solid var(--border);
+    border-radius:4px;
+    flex:none;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:11px;
+    color:var(--surface);
+  }
+  .checkbox.checked{
+    background:var(--text);
+    border-color:var(--text);
+  }
+
+  .message-box{
+    border:1px solid var(--border);
+    border-radius:4px;
+    padding:12px;
+    font-size:13px;
+    line-height:1.55;
+    background:var(--gray-1);
+    min-height:150px;
+  }
+  .message-textarea{
+    width:100%;
+    min-height:150px;
+    border:1px solid var(--text);
+    border-radius:4px;
+    padding:12px;
+    font-size:13px;
+    line-height:1.55;
+    font-family:inherit;
+    background:var(--surface);
+    color:var(--text);
+    resize:vertical;
+  }
+  .edit-row{
+    display:flex;
+    justify-content:flex-end;
+  }
+
+  .status-pill{
+    display:inline-block;
+    font-size:11px;
+    font-weight:600;
+    letter-spacing:0.03em;
+    text-transform:uppercase;
+    border:1px solid var(--text);
+    border-radius:4px;
+    padding:3px 8px;
+    width:fit-content;
+  }
+
+  .dev-toggle{
+    position:absolute;
+    top:6px;
+    right:6px;
+    font-size:9px;
+    color:var(--text-secondary);
+    background:var(--surface);
+    border:1px dashed var(--border);
+    border-radius:4px;
+    padding:2px 6px;
+    cursor:pointer;
+    z-index:6;
+  }
+
+  .tabbar{
+    display:flex;
+    justify-content:space-around;
+    border-top:1px solid var(--border);
+    padding:10px 0;
+    padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));
+    margin-top:auto;
+  }
+  .tab{
+    appearance:none;
+    background:none;
+    border:none;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:3px;
+    font-size:10px;
+    color:var(--text-secondary);
+    cursor:pointer;
+    padding:2px 4px;
+  }
+  .tab .dot{
+    width:16px;
+    height:16px;
+    border-radius:4px;
+    border:1px solid var(--text-secondary);
+  }
+  .tab.active-tab{color:var(--text);font-weight:600;}
+  .tab.active-tab .dot{border-color:var(--text);background:var(--fill);}
+
+  /* start screen */
+  .start-screen{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:flex-start;
+    gap:18px;
+    padding:36px 24px;
+  }
+  .start-word{font-size:28px;font-weight:600;}
+  .start-version{font-size:12px;color:var(--text-secondary);}
+  .task-card{
+    border:1px solid var(--border);
+    border-radius:4px;
+    padding:14px;
+    background:var(--gray-1);
+    font-size:13px;
+    line-height:1.5;
+  }
+  .task-label{
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.04em;
+    color:var(--text-secondary);
+    margin-bottom:6px;
+  }
+
+  /* toast */
+  .toast{
+    position:absolute;
+    top:36px;
+    left:50%;
+    transform:translateX(-50%);
+    background:var(--text);
+    color:var(--surface);
+    font-size:12px;
+    padding:8px 14px;
+    border-radius:4px;
+    z-index:20;
+    display:none;
+    white-space:nowrap;
+  }
+  .toast.show{display:block;}
+
+  /* screen index */
+  .index-btn{
+    width:100%;
+    max-width:390px;
+    border:1px solid var(--border);
+    background:var(--surface);
+    color:var(--text-secondary);
+    border-radius:4px;
+    padding:8px 10px;
+    font-size:11px;
+    cursor:pointer;
+    text-align:left;
+  }
+  .index-panel{
+    width:100%;
+    max-width:390px;
+    border:1px solid var(--border);
+    background:var(--surface);
+    border-radius:4px;
+    padding:8px;
+    display:none;
+    flex-direction:column;
+    gap:2px;
+  }
+  .index-panel.show{display:flex;}
+  .index-item{
+    appearance:none;
+    background:none;
+    border:none;
+    text-align:left;
+    font-size:12px;
+    color:var(--text);
+    padding:8px 6px;
+    cursor:pointer;
+    border-radius:4px;
+  }
+  .index-item:hover{background:var(--gray-1);}
+  /* Embedded in the talk's phone mockup (?embed): the page becomes the
+     phone screen. No labels around it, room for the island and the home
+     indicator. Added for the hosted copy; not in the original artifact. */
+  html.embed body{padding:50px 0 0;gap:0;background:var(--surface);min-height:100vh;}
+  html.embed .meta-label,html.embed .index-btn,html.embed .index-panel{display:none!important;}
+  html.embed .device{max-width:none;border:0;border-radius:0;min-height:calc(100vh - 50px);}
+  html.embed .screen{min-height:calc(100vh - 50px);}
+  html.embed .tabbar{padding-bottom:26px;}
+</style>
+
+<div class="meta-label">Yui — mid-fi prototype — v1</div>
+
+<div class="device" id="device">
+
+  <!-- 00 START -->
+  <section class="screen active" data-screen="start">
+    <span class="screen-tag">00 – Start</span>
+    <div class="start-screen">
+      <div class="start-word">Yui</div>
+      <div class="start-version">Prototype v1</div>
+      <div class="task-card">
+        <div class="task-label">Task</div>
+        As Jordan, request a session with Alba, a yoga sharer, and check your request's status.
+      </div>
+      <button class="btn-primary" data-go="home">Start</button>
+    </div>
+  </section>
+
+  <!-- 01 HOME -->
+  <section class="screen" data-screen="home">
+    <span class="screen-tag">01 – Home Screen</span>
+    <div class="header">
+      <div class="wordmark">Yui</div>
+      <button class="icon-btn" data-toast="Not included in this prototype">[bell]</button>
+    </div>
+    <div class="content">
+      <div class="card">
+        <div class="card-title">Needs your attention</div>
+        <ul class="card-list">
+          <li class="clickable" data-toast="Not included in this prototype">Incoming requests (3)</li>
+          <li class="clickable" data-toast="Not included in this prototype">Request about to expire (1)</li>
+          <li class="clickable" data-toast="Not included in this prototype">Today's check-ins (1)</li>
+        </ul>
+      </div>
+      <div>
+        <div class="section-label">For you</div>
+        <div class="for-you-item" data-toast="Not included in this prototype">Maria just opened up new times for Pilates — request another session?</div>
+        <div class="for-you-item" data-toast="Not included in this prototype">A new Photography listing just matched something on your wishlist.</div>
+        <div class="for-you-item" data-toast="Not included in this prototype">It's been a while — see what's near you!</div>
+      </div>
+    </div>
+    <nav class="tabbar">
+      <button class="tab active-tab" data-go="home"><span class="dot"></span>Home</button>
+      <button class="tab" data-go="discover"><span class="dot"></span>Discover</button>
+      <button class="tab" data-toast="Not included in this prototype"><span class="dot"></span>Sessions</button>
+      <button class="tab" data-toast="Not included in this prototype"><span class="dot"></span>Messages</button>
+      <button class="tab" data-toast="Not included in this prototype"><span class="dot"></span>Profile</button>
+    </nav>
+  </section>
+
+  <!-- 02 DISCOVER -->
+  <section class="screen" data-screen="discover">
+    <span class="screen-tag">02 – Discover Screen</span>
+    <div class="header">
+      <div class="wordmark">Yui</div>
+    </div>
+    <div class="content">
+      <div class="search-row">
+        <input class="search-bar" placeholder="Search skills or people" id="search-input">
+        <button class="wishlist-btn" data-toast="Not included in this prototype">♡ Wishlist</button>
+      </div>
+      <div class="tile-grid">
+        <div class="tile" data-go="feed">Wellness</div>
+        <div class="tile" data-go="feed">Creative Arts</div>
+        <div class="tile" data-go="feed">Movement</div>
+        <div class="tile" data-go="feed">Other</div>
+      </div>
+      <div class="toggle-row">
+        <button class="toggle" id="widen-toggle"><span class="knob"></span></button>
+        Widen your search
+      </div>
+      <div>
+        <div class="section-label" style="font-size:13px;text-decoration:underline;text-underline-offset:3px;">Suggested matches</div>
+        <div class="suggested-row" style="margin-top:10px;">
+          <div class="suggested-item" data-toast="Not included in this prototype">
+            <div class="avatar sm">[Photo]</div>
+            Pilates
+          </div>
+          <div class="suggested-item" data-toast="Not included in this prototype">
+            <div class="avatar sm">[Photo]</div>
+            Photography
+          </div>
+          <div class="suggested-item" data-toast="Not included in this prototype">
+            <div class="avatar sm">[Photo]</div>
+            Jewelry workshop
+          </div>
+        </div>
+      </div>
+    </div>
+    <nav class="tabbar">
+      <button class="tab" data-go="home"><span class="dot"></span>Home</button>
+      <button class="tab active-tab" data-go="discover"><span class="dot"></span>Discover</button>
+      <button class="tab" data-toast="Not included in this prototype"><span class="dot"></span>Sessions</button>
+      <button class="tab" data-toast="Not included in this prototype"><span class="dot"></span>Messages</button>
+      <button class="tab" data-toast="Not included in this prototype"><span class="dot"></span>Profile</button>
+    </nav>
+  </section>
+
+  <!-- 03 LISTING FEED -->
+  <section class="screen" data-screen="feed">
+    <span class="screen-tag">03 – Listing Feed</span>
+    <div class="topbar">
+      <button class="back-btn" data-back>‹</button>
+    </div>
+    <div class="content" style="padding-top:0;">
+      <div class="search-row">
+        <button class="icon-btn" data-toast="Not included in this prototype">[filter]</button>
+        <input class="search-bar" value="Wellness" readonly>
+      </div>
+      <div class="via-tag">via category</div>
+      <div class="listing-grid">
+        <div class="listing-card" data-toast="Not included in this prototype">
+          <div class="listing-img">[Listing photo]</div>
+          <div class="listing-caption">Anhoa, Pilates</div>
+        </div>
+        <div class="listing-card" data-toast="Not included in this prototype">
+          <div class="listing-img">[Listing photo]</div>
+          <div class="listing-caption">Caleb, Breathwork</div>
+        </div>
+        <div class="listing-card" data-go="detail">
+          <div class="listing-img">[Listing photo]</div>
+          <div class="listing-caption">Alba, Yoga</div>
+        </div>
+        <div class="listing-card" data-toast="Not included in this prototype">
+          <div class="listing-img">[Listing photo]</div>
+          <div class="listing-caption">Mana, Surf</div>
+        </div>
+        <div class="listing-card" data-toast="Not included in this prototype">
+          <div class="listing-img">[Listing photo]</div>
+          <div class="listing-caption">Nick, Bouldering</div>
+        </div>
+        <div class="listing-card" data-toast="Not included in this prototype">
+          <div class="listing-img">[Listing photo]</div>
+          <div class="listing-caption">Carlos, Meditation</div>
+        </div>
+      </div>
+    </div>
+    <nav class="tabbar">
+      <button class="tab" data-go="home"><span class="dot"></span>Home</button>
+      <button class="tab active-tab" data-go="discover"><span class="dot"></span>Discover</button>
+      <button class="tab" data-toast="Not included in this prototype"><span class="dot"></span>Sessions</button>
+      <button class="tab" data-toast="Not included in this prototype"><span class="dot"></span>Messages</button>
+      <button class="tab" data-toast="Not included in this prototype"><span class="dot"></span>Profile</button>
+    </nav>
+  </section>
+
+  <!-- 04 SKILL LISTING DETAIL -->
+  <section class="screen" data-screen="detail">
+    <span class="screen-tag">04 – Skill Listing Detail</span>
+    <div class="topbar">
+      <button class="back-btn" data-back>‹</button>
+      <div class="profile-sub">Member of Zen Yoga Studio</div>
+    </div>
+    <div class="content" style="padding-top:4px;">
+      <div class="profile-row">
+        <div class="avatar lg">[Photo]</div>
+        <div class="profile-name">Alba H.</div>
+      </div>
+      <div class="body-copy">Beginner-friendly yoga sessions focused on breath and movement. I've been practicing for six years and love helping people feel more at ease in their body. We'll keep it simple — no experience needed.</div>
+      <div class="token-row">Token cost: 1</div>
+      <button class="btn-primary" style="width:auto;align-self:flex-start;padding:12px 18px;" data-go="times">Request a session</button>
+      <button class="link-text" data-toast="Not included in this prototype">See Alba's other listings</button>
+      <button class="link-text muted" data-toast="Not included in this prototype">Mute listing</button>
+    </div>
+    <nav class="tabbar">
+      <button class="tab" data-go="home"><span class="dot"></span>Home</button>
+      <button class="tab" data-go="discover"><span class="dot"></span>Discover</button>
+      <button class="tab" data-toast="Not included in this prototype"><span class="dot"></span>Sessions</button>
+      <button class="tab" data-toast="Not included in this prototype"><span class="dot"></span>Messages</button>
+      <button class="tab" data-toast="Not included in this prototype"><span class="dot"></span>Profile</button>
+    </nav>
+  </section>
+
+  <!-- 05 PROPOSE TIMES -->
+  <section class="screen" data-screen="times">
+    <span class="screen-tag">05 – Propose Times</span>
+    <div class="topbar">
+      <button class="back-btn" data-back>‹</button>
+    </div>
+    <div class="content" style="padding-top:4px;">
+      <div class="profile-row">
+        <div class="avatar">[Photo]</div>
+        <div class="body-copy" style="margin:0;">Alba is usually available in the evenings.</div>
+      </div>
+      <div>
+        <div class="section-label" style="font-size:14px;">Pick 2–3 time slots that fit you</div>
+        <div class="slot-list" id="slot-list"></div>
+      </div>
+      <div class="helper-text" id="slot-helper">Select 2–3 times to continue.</div>
+      <div class="helper-text">Alba will confirm one of these.</div>
+      <button class="btn-primary" id="times-continue" data-go="message" disabled>Continue</button>
+    </div>
+    <nav class="tabbar">
+      <button class="tab" data-go="home"><span class="dot"></span>Home</button>
+      <button class="tab" data-go="discover"><span class="dot"></span>Discover</button>
+      <button class="tab" data-toast="Not included in this prototype"><span class="dot"></span>Sessions</button>
+      <button class="tab" data-toast="Not included in this prototype"><span class="dot"></span>Messages</button>
+      <button class="tab" data-toast="Not included in this prototype"><span class="dot"></span>Profile</button>
+    </nav>
+  </section>
+
+  <!-- 06 MESSAGE -->
+  <section class="screen" data-screen="message">
+    <span class="screen-tag">06 – Message Screen</span>
+    <div class="topbar">
+      <button class="back-btn" data-back>‹</button>
+    </div>
+    <div class="content" style="padding-top:4px;">
+      <div class="section-label" style="font-size:14px;">Your message to Alba</div>
+      <div id="message-view">
+        <div class="message-box" id="message-display"></div>
+        <div class="edit-row">
+          <button class="link-text" id="edit-btn">Edit message</button>
+        </div>
+      </div>
+      <textarea class="message-textarea" id="message-edit" style="display:none;"></textarea>
+      <div class="edit-row" id="done-row" style="display:none;">
+        <button class="link-text" id="done-btn">Done</button>
+      </div>
+      <button class="btn-primary" data-go="sent">Send request</button>
+    </div>
+    <nav class="tabbar">
+      <button class="tab" data-go="home"><span class="dot"></span>Home</button>
+      <button class="tab" data-go="discover"><span class="dot"></span>Discover</button>
+      <button class="tab" data-toast="Not included in this prototype"><span class="dot"></span>Sessions</button>
+      <button class="tab" data-toast="Not included in this prototype"><span class="dot"></span>Messages</button>
+      <button class="tab" data-toast="Not included in this prototype"><span class="dot"></span>Profile</button>
+    </nav>
+  </section>
+
+  <!-- 07 SENT REQUEST DETAIL -->
+  <section class="screen" data-screen="sent">
+    <span class="screen-tag">07 – Sent Request Detail</span>
+    <button class="dev-toggle" id="status-dev-toggle">preview: toggle status</button>
+    <div class="topbar">
+      <button class="back-btn" data-back>‹</button>
+    </div>
+    <div class="content" style="padding-top:4px;align-items:flex-start;">
+      <div class="avatar lg" style="align-self:center;">[Photo]</div>
+      <div style="align-self:center;text-align:center;">
+        <div class="profile-name">Alba</div>
+        <div class="profile-sub">Yoga for beginners</div>
+      </div>
+      <div style="width:100%;">
+        <div class="section-label" style="font-size:14px;">You proposed</div>
+        <ul class="card-list" id="sent-times" style="margin-top:8px;"></ul>
+      </div>
+      <div id="status-pending" style="display:flex;flex-direction:column;gap:8px;">
+        <span class="status-pill">Pending</span>
+        <div class="body-copy">Alba hasn't responded yet. You'll get a notification as soon as she confirms a time.</div>
+      </div>
+      <div id="status-unavailable" style="display:none;flex-direction:column;gap:8px;">
+        <span class="status-pill">No longer available</span>
+        <div class="body-copy">Alba wasn't able to confirm any of these times. You can send a new request whenever you're ready.</div>
+        <button class="link-text" data-go="detail">View listing again</button>
+      </div>
+    </div>
+    <nav class="tabbar">
+      <button class="tab" data-go="home"><span class="dot"></span>Home</button>
+      <button class="tab" data-go="discover"><span class="dot"></span>Discover</button>
+      <button class="tab" data-toast="Not included in this prototype"><span class="dot"></span>Sessions</button>
+      <button class="tab" data-toast="Not included in this prototype"><span class="dot"></span>Messages</button>
+      <button class="tab" data-toast="Not included in this prototype"><span class="dot"></span>Profile</button>
+    </nav>
+  </section>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<button class="index-btn" id="index-toggle">Screen index ▾</button>
+<div class="index-panel" id="index-panel">
+  <button class="index-item" data-go="start">00 – Start</button>
+  <button class="index-item" data-go="home">01 – Home Screen</button>
+  <button class="index-item" data-go="discover">02 – Discover Screen</button>
+  <button class="index-item" data-go="feed">03 – Listing Feed</button>
+  <button class="index-item" data-go="detail">04 – Skill Listing Detail</button>
+  <button class="index-item" data-go="times">05 – Propose Times</button>
+  <button class="index-item" data-go="message">06 – Message Screen</button>
+  <button class="index-item" data-go="sent">07 – Sent Request Detail</button>
+</div>
+
+<script>
+(function(){
+  var SLOTS = [
+    {id:"fri2", label:"Fri, Oct 2 · 6:00pm"},
+    {id:"sat3", label:"Sat, Oct 3 · 5:00pm"},
+    {id:"mon5", label:"Mon, Oct 5 · 7:00pm"},
+    {id:"tue6", label:"Tue, Oct 6 · 5:00pm"},
+    {id:"thu8", label:"Thu, Oct 8 · 6:00pm"},
+    {id:"fri9", label:"Fri, Oct 9 · 6:00pm"}
+  ];
+  var DEFAULT_MESSAGE = "Hi Alba! I'd love to join one of your yoga sessions — I'm new to it but keen to learn. Looking forward to it!";
+
+  var state = {
+    selected: [],
+    message: DEFAULT_MESSAGE,
+    status: "pending"
+  };
+  var historyStack = ["start"];
+  var TAB_ROOTS = ["home","discover"];
+
+  var device = document.getElementById("device");
+  var toast = document.getElementById("toast");
+  var toastTimer = null;
+
+  function showScreen(id, push){
+    var screens = device.querySelectorAll(".screen");
+    for (var i=0;i<screens.length;i++){
+      screens[i].classList.toggle("active", screens[i].getAttribute("data-screen")===id);
+    }
+    if (push === false) {
+      // replace top of stack (tab-root navigation resets history)
+      historyStack = [id];
+    } else {
+      historyStack.push(id);
+    }
+    if (id === "times") renderSlots();
+    if (id === "message") renderMessage();
+    if (id === "sent") renderSent();
+  }
+
+  function goBack(){
+    if (historyStack.length > 1){
+      historyStack.pop();
+      var prev = historyStack[historyStack.length-1];
+      var screens = device.querySelectorAll(".screen");
+      for (var i=0;i<screens.length;i++){
+        screens[i].classList.toggle("active", screens[i].getAttribute("data-screen")===prev);
+      }
+    }
+  }
+
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add("show");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toast.classList.remove("show"); }, 1400);
+  }
+
+  function renderSlots(){
+    var list = document.getElementById("slot-list");
+    list.innerHTML = "";
+    SLOTS.forEach(function(slot){
+      var row = document.createElement("div");
+      row.className = "slot-row";
+      var box = document.createElement("span");
+      box.className = "checkbox" + (state.selected.indexOf(slot.id) > -1 ? " checked" : "");
+      box.textContent = state.selected.indexOf(slot.id) > -1 ? "✓" : "";
+      var label = document.createElement("span");
+      label.textContent = slot.label;
+      row.appendChild(box);
+      row.appendChild(label);
+      row.addEventListener("click", function(s){
+        return function(){
+          var idx = state.selected.indexOf(s.id);
+          if (idx > -1){
+            state.selected.splice(idx,1);
+          } else if (state.selected.length < 3){
+            state.selected.push(s.id);
+          }
+          renderSlots();
+        };
+      }(slot));
+      list.appendChild(row);
+    });
+    var helper = document.getElementById("slot-helper");
+    var continueBtn = document.getElementById("times-continue");
+    var count = state.selected.length;
+    if (count < 2){
+      helper.textContent = "Select 2–3 times to continue.";
+      continueBtn.disabled = true;
+    } else if (count === 3){
+      helper.textContent = "You've selected 3 — that's the max.";
+      continueBtn.disabled = false;
+    } else {
+      helper.textContent = count + " selected. Pick up to 3.";
+      continueBtn.disabled = false;
+    }
+  }
+
+  function renderMessage(){
+    document.getElementById("message-display").textContent = state.message;
+  }
+
+  function renderSent(){
+    var list = document.getElementById("sent-times");
+    list.innerHTML = "";
+    var chosen = SLOTS.filter(function(s){ return state.selected.indexOf(s.id) > -1; });
+    chosen.forEach(function(s){
+      var li = document.createElement("li");
+      li.textContent = s.label;
+      list.appendChild(li);
+    });
+    document.getElementById("status-pending").style.display = state.status === "pending" ? "flex" : "none";
+    document.getElementById("status-unavailable").style.display = state.status === "unavailable" ? "flex" : "none";
+  }
+
+  // delegated click handling
+  document.addEventListener("click", function(e){
+    var goEl = e.target.closest("[data-go]");
+    var backEl = e.target.closest("[data-back]");
+    var toastEl = e.target.closest("[data-toast]");
+
+    if (goEl){
+      if (goEl.disabled) return;
+      var target = goEl.getAttribute("data-go");
+      var isTabRoot = TAB_ROOTS.indexOf(target) > -1;
+      showScreen(target, isTabRoot ? false : true);
+      return;
+    }
+    if (backEl){
+      goBack();
+      return;
+    }
+    if (toastEl){
+      showToast(toastEl.getAttribute("data-toast"));
+      return;
+    }
+  });
+
+  // widen your search toggle
+  document.getElementById("widen-toggle").addEventListener("click", function(){
+    this.classList.toggle("on");
+  });
+
+  // message edit/done
+  document.getElementById("edit-btn").addEventListener("click", function(){
+    document.getElementById("message-view").style.display = "none";
+    var ta = document.getElementById("message-edit");
+    ta.style.display = "block";
+    ta.value = state.message;
+    document.getElementById("done-row").style.display = "flex";
+  });
+  document.getElementById("done-btn").addEventListener("click", function(){
+    var ta = document.getElementById("message-edit");
+    state.message = ta.value.trim() || DEFAULT_MESSAGE;
+    ta.style.display = "none";
+    document.getElementById("done-row").style.display = "none";
+    document.getElementById("message-view").style.display = "block";
+    renderMessage();
+  });
+
+  // dev status toggle on Sent Request Detail
+  document.getElementById("status-dev-toggle").addEventListener("click", function(){
+    state.status = state.status === "pending" ? "unavailable" : "pending";
+    renderSent();
+  });
+
+  // screen index panel
+  document.getElementById("index-toggle").addEventListener("click", function(){
+    document.getElementById("index-panel").classList.toggle("show");
+  });
+  document.querySelectorAll(".index-item").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var target = btn.getAttribute("data-go");
+      showScreen(target, false);
+      document.getElementById("index-panel").classList.remove("show");
+    });
+  });
+
+  renderMessage();
+})();
+</script>
+
+</body></html>
