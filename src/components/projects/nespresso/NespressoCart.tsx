@@ -20,14 +20,22 @@ const CAPSULES_BY_ID: Record<number, Capsule> = Object.fromEntries(
 );
 const CAPSULES_PATH = "/images/projects/nespresso/capsules/";
 const PRICE_PER_SLEEVE = 5.9;
-const SUBSCRIPTION_DISCOUNT = 0.1; // 10%
 
-const FREQUENCIES: Array<{ label: string; months: number }> = [
-  { label: "1 month", months: 1 },
-  { label: "2 months", months: 2 },
-  { label: "3 months", months: 3 },
-  { label: "6 months", months: 6 },
+/**
+ * Each shipment frequency has its own discount: the more often the
+ * capsules arrive, the bigger the saving, so changing the frequency
+ * visibly moves the discount line and the total.
+ */
+const FREQUENCIES: Array<{ label: string; months: number; discount: number }> = [
+  { label: "1 month", months: 1, discount: 0.15 },
+  { label: "2 months", months: 2, discount: 0.12 },
+  { label: "3 months", months: 3, discount: 0.1 },
+  { label: "6 months", months: 6, discount: 0.05 },
 ];
+const MAX_DISCOUNT = Math.max(...FREQUENCIES.map((f) => f.discount));
+
+/** 0.15 → "15%". */
+const percent = (rate: number) => `${Math.round(rate * 100)}%`;
 
 function TagIcon() {
   return (
@@ -177,11 +185,10 @@ export default function NespressoCart() {
     (sum, { count }) => sum + count * PRICE_PER_SLEEVE,
     0
   );
-  const discount = subscribe ? subtotal * SUBSCRIPTION_DISCOUNT : 0;
+  const discount = subscribe ? subtotal * frequency.discount : 0;
   const total = subtotal - discount;
   // Yearly savings projection: (discount per order) × (orders per year)
-  const yearlySavings =
-    subtotal * SUBSCRIPTION_DISCOUNT * (12 / frequency.months);
+  const yearlySavings = subtotal * frequency.discount * (12 / frequency.months);
 
   return (
     <div
@@ -341,7 +348,7 @@ export default function NespressoCart() {
                 {/* Value props */}
                 <ul className="space-y-1.5 text-[12px] leading-snug text-stone-600">
                   <li className="flex items-center gap-2">
-                    <TagIcon /> Save 10% on all your capsules.
+                    <TagIcon /> Save up to {percent(MAX_DISCOUNT)} on all your capsules.
                   </li>
                   <li className="flex items-center gap-2">
                     <RepeatIcon /> Auto repeat or modify your order easily.
@@ -373,12 +380,15 @@ export default function NespressoCart() {
                     >
                       {FREQUENCIES.map((f) => (
                         <option key={f.label} value={f.label}>
-                          {f.label}
+                          {f.label} · {percent(f.discount)} off
                         </option>
                       ))}
                     </select>
                     <span className="pointer-events-none">
                       {frequency.label}
+                    </span>
+                    <span className="pointer-events-none ml-2 text-emerald-700">
+                      {percent(frequency.discount)} off
                     </span>
                     <span className="pointer-events-none ml-auto text-stone-500">
                       <ChevronDown />
@@ -419,7 +429,9 @@ export default function NespressoCart() {
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-stone-500">Subscription discount</span>
+                    <span className="text-stone-500">
+                      Subscription discount ({percent(frequency.discount)})
+                    </span>
                     <span className="tabular-nums text-emerald-700">
                       −€{discount.toFixed(2)}
                     </span>
