@@ -23,10 +23,10 @@ test("parseLevel accepts only the integers 1 to 5", () => {
 });
 
 test("each session has its own hash and its own once-per-phone flag", () => {
-  assert.equal(surveyHashFor("gif"), "talk:survey:gif:r2");
-  assert.equal(surveyHashFor("ensayo"), "talk:survey:ensayo:r2");
-  assert.equal(surveyVotedKeyFor("gif"), "talk-survey-voted:gif:r2");
-  assert.equal(surveyVotedKeyFor("ensayo"), "talk-survey-voted:ensayo:r2");
+  assert.equal(surveyHashFor("gif"), "talk:survey:gif:r3");
+  assert.equal(surveyHashFor("ensayo"), "talk:survey:ensayo:r3");
+  assert.equal(surveyVotedKeyFor("gif"), "talk-survey-voted:gif:r3");
+  assert.equal(surveyVotedKeyFor("ensayo"), "talk-survey-voted:ensayo:r3");
 });
 
 test("surveyCounts reads the hash into five counts and a total", () => {

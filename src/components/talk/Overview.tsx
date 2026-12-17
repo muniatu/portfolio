@@ -1,10 +1,34 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
+import { useState } from "react";
 import { useDeck } from "./DeckContext";
 
-/** Every slide, grouped by section, for jumping around during Q&A. */
-export default function Overview() {
+/**
+ * A slide's thumbnail: `<thumbsBase>/<slug>.jpg`, 16:9. If the image is
+ * missing, the card falls back to its number and title alone.
+ */
+function Thumb({ src, title }: { src: string; title: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
+  return (
+    <Image
+      src={src}
+      alt={`Miniatura de «${title}»`}
+      fill
+      sizes="(min-width: 1024px) 280px, (min-width: 640px) 50vw, 100vw"
+      className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
+/**
+ * Every slide, grouped by section, for jumping around during Q&A. With
+ * `thumbsBase`, each card shows the slide's thumbnail above its title.
+ */
+export default function Overview({ thumbsBase }: { thumbsBase?: string }) {
   const { slides, hrefFor } = useDeck();
 
   const sections: Array<{ name: string; items: Array<{ n: number; slug: string; title: string; draft?: boolean }> }> = [];
@@ -31,21 +55,27 @@ export default function Overview() {
               <h2 className="border-b border-white/[0.08] pb-3 text-[11px] uppercase tracking-[0.2em] text-white/40">
                 {section.name}
               </h2>
-              <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <ul className="mt-4 grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
                 {section.items.map((item) => (
                   <li key={item.slug}>
-                    <Link
-                      href={hrefFor(item.slug)}
-                      className="group flex aspect-video flex-col justify-between rounded-xl border border-white/10 bg-white/[0.02] p-4 transition-colors duration-300 hover:border-white/30 hover:bg-white/[0.04]"
-                    >
-                      <span className="flex items-center justify-between text-[10px] uppercase tracking-[0.2em] text-white/30">
-                        <span className="tabular-nums">
+                    <Link href={hrefFor(item.slug)} className="group block">
+                      <span className="relative block aspect-video overflow-hidden rounded-xl border border-white/10 bg-white/[0.02] transition-colors duration-300 group-hover:border-white/30">
+                        {thumbsBase && (
+                          <Thumb src={`${thumbsBase}/${item.slug}.jpg`} title={item.title} />
+                        )}
+                        {item.draft && (
+                          <span className="absolute right-3 top-3 rounded-full bg-black/70 px-2 py-1 text-[10px] uppercase tracking-[0.2em] text-white/70">
+                            Borrador
+                          </span>
+                        )}
+                      </span>
+                      <span className="mt-3 flex items-baseline gap-3">
+                        <span className="text-[10px] uppercase tabular-nums tracking-[0.2em] text-white/30">
                           {String(item.n).padStart(2, "0")}
                         </span>
-                        {item.draft && <span>Borrador</span>}
-                      </span>
-                      <span className="font-display text-xl leading-tight tracking-tight text-white/80 transition-colors duration-300 group-hover:text-[var(--color-accent)]">
-                        {item.title}
+                        <span className="font-display text-base leading-tight tracking-tight text-white/80 transition-colors duration-300 group-hover:text-[var(--color-accent)]">
+                          {item.title}
+                        </span>
                       </span>
                     </Link>
                   </li>
