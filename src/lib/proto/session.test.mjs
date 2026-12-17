@@ -16,6 +16,6 @@ test("no session keeps today's keys", () => {
 });
 
 test("a session gets its own keys, in the current round", () => {
-  assert.equal(eventsHashFor("gif"), "nespresso:events:gif:r2");
-  assert.equal(dedupePrefixFor("ensayo"), "nespresso-evt:ensayo:r2:");
+  assert.equal(eventsHashFor("gif"), "nespresso:events:gif:r3");
+  assert.equal(dedupePrefixFor("ensayo"), "nespresso-evt:ensayo:r3:");
 });
