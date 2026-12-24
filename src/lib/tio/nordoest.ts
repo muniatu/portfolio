@@ -1,7 +1,7 @@
 /**
  * El Tió s'ha perdut: a race to the house. Everyone has their own Tió on
- * their phone. He keeps wandering off the path, and a tap of the stick
- * sends him back. The first one home gets the most points.
+ * their phone. He keeps wandering off the path, and a tap on the head sends
+ * him back. The first one home gets the most points.
  *
  * Each phone runs its own Tió and only tells the server how far he got.
  *
@@ -28,7 +28,9 @@ const RUN_MS = 27_000;
 const STUN_MS = 900;
 const BACK_MS = 200;
 /** How far out he can wander; 1 is the edge of the path. */
-const FAR = 1.8;
+const FAR = 1.6;
+/** How much further a tap from behind sends him. */
+const PUSH = 0.45;
 
 export type Runner = {
   /** From 0 to 100, which is home. */
@@ -77,9 +79,20 @@ export function run(tio: Runner, ms: number, random: () => number = Math.random)
   return next;
 }
 
-/** A tap: back to the path if he was leaving it, a fright if he was not. */
-export function hit(tio: Runner, random: () => number = Math.random): { tio: Runner; how: "back" | "fright" | "none" } {
+/**
+ * A tap on his left (-1) or right (1). He looks where he is going, so on the
+ * head means back to the path, and from behind means even further out. If he
+ * was walking well, it is a fright.
+ */
+export function hit(tio: Runner, side: -1 | 1, random: () => number = Math.random): {
+  tio: Runner;
+  how: "back" | "wrong" | "fright" | "none";
+} {
   if (tio.stun > 0 || tio.progress >= 100) return { tio, how: "none" };
+  if (tio.veer && side !== tio.veer) {
+    const x = Math.max(-FAR, Math.min(FAR, tio.x + tio.veer * PUSH));
+    return { tio: { ...tio, x }, how: "wrong" };
+  }
   if (tio.veer) return { tio: { ...tio, veer: 0, calm: 440 + random() * 460 }, how: "back" };
   // Still on his way back: a second tap in a hurry does no harm.
   if (Math.abs(tio.x) > 0.02) return { tio, how: "none" };

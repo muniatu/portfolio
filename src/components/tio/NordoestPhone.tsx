@@ -74,10 +74,10 @@ export default function NordoestPhone({
             <>
               <p className="text-4xl leading-tight">El Tió s&apos;ha perdut</p>
               <p className="text-2xl leading-snug">
-                Porta el teu Tió a casa. Quan s&apos;escapi del camí, pica&apos;l amb el dit i hi tornarà.
+                Porta el teu Tió a casa. Quan s&apos;escapi, pica&apos;l al cap i tornarà al camí.
               </p>
               <p className="text-xl leading-snug">
-                Si el piques quan va bé, s&apos;espanta i es para. El primer que arriba guanya més punts!
+                Per darrere no, que corre més! I si va bé, deixa&apos;l tranquil. El primer que arriba guanya més punts!
               </p>
               <p className="text-lg opacity-75">Mira la tele, comencem de seguida.</p>
             </>

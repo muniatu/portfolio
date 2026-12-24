@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ROOM, type GameState } from "@/lib/tio/game";
-import { BUTTON } from "./buttons";
+import BottomBar, { BarButton, NO_POINTS } from "./BottomBar";
 import QrCodes from "./QrCodes";
 import Tio from "./Tio";
 import TvFrame from "./TvFrame";
@@ -13,6 +13,7 @@ import { request, useTio } from "./use-tio";
 export default function Welcome({ lanHost }: { lanHost: string | null }) {
   const { state, offline, send } = useTio<GameState>("bons", 600);
 
+  const joined = state?.players.map((p) => p.joined) ?? [];
   const router = useRouter();
   const [starting, setStarting] = useState(false);
 
@@ -43,10 +44,12 @@ export default function Welcome({ lanHost }: { lanHost: string | null }) {
               </p>
             </div>
           </div>
-          <QrCodes lanHost={lanHost} joined={state.players.map((p) => p.joined)} />
-          <button type="button" className={BUTTON} disabled={starting} onClick={start}>
-            {starting ? "Comencem..." : "Comença"}
-          </button>
+          <QrCodes lanHost={lanHost} />
+          <BottomBar points={NO_POINTS} here={joined}>
+            <BarButton main disabled={starting} onClick={start}>
+              {starting ? "Comencem..." : "Comença"}
+            </BarButton>
+          </BottomBar>
         </div>
       )}
     </TvFrame>

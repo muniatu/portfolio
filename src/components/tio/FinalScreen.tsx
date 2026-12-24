@@ -1,11 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { PLAYERS, ROOM, rankingOf, type GameState, type MinigameResult } from "@/lib/tio/game";
-import { BUTTON, QUIET_BUTTON } from "./buttons";
-import Snow from "./Snow";
+import BottomBar, { BarButton } from "./BottomBar";
 import Tio from "./Tio";
+import TvFrame from "./TvFrame";
 import { useTio } from "./use-tio";
 
 /** "MONTSE I PERE", in capitals like the rest of the sentence. */
@@ -60,45 +59,50 @@ export default function FinalScreen() {
   const games = state?.games ?? [];
   const ranking = rankingOf(games);
   const losers = ranking.filter((row) => row.last).map((row) => PLAYERS[row.player - 1].name);
+  const totals = PLAYERS.map((_, i) => ranking.find((row) => row.player === i + 1)?.points);
+  const played = losers.length > 0;
 
   return (
-    <div className="relative isolate flex h-[100svh] flex-col items-center overflow-hidden px-[6vw] py-[4vh]">
-      <Snow />
-      {wine && losers.length > 0 ? (
-        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-[4vh]">
-          <Tio happy className="h-[24vh]" />
-          <h1 className="text-balance text-center text-[min(5.6vw,10vh)] leading-tight text-[#ffc53d]">
-            {`HO SENTO ${listed(losers)}, ${losers.length > 1 ? "HEU PERDUT I US TOCA" : "HAS PERDUT I ET TOCA"} PAGAR EL VI`}
-          </h1>
-          <div className="flex gap-[1.4vw]">
-            <button type="button" className={QUIET_BUTTON} onClick={() => setWine(false)}>Torna als resultats</button>
-            <Link href={`/tio/${ROOM}`} className={QUIET_BUTTON}>Nova partida</Link>
-          </div>
-        </div>
-      ) : (
+    <TvFrame waiting={!state} offline={offline}>
+      {state && (
         <>
-          <h1 className="text-center text-[min(5.6vw,10vh)] leading-tight">Resultats finals</h1>
-          {losers.length > 0 && (
+          {wine && played ? (
+            <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-[4vh]">
+              <Tio happy className="h-[24vh]" />
+              <h1 className="text-balance text-center text-[min(5.6vw,10vh)] leading-tight text-[#ffc53d]">
+                {`HO SENTO ${listed(losers)}, ${losers.length > 1 ? "HEU PERDUT I US TOCA" : "HAS PERDUT I ET TOCA"} PAGAR EL VI`}
+              </h1>
+            </div>
+          ) : (
             <>
-              <ScoreTable games={games} ranking={ranking} />
-              <button type="button" className={BUTTON} onClick={() => setWine(true)}>Qui paga el vi?</button>
+              <h1 className="text-center text-[min(5.6vw,10vh)] leading-tight">Resultats finals</h1>
+              {played ? (
+                <ScoreTable games={games} ranking={ranking} />
+              ) : (
+                <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-[4vh]">
+                  <Tio happy={false} className="h-[38vh]" />
+                  <p className="text-[min(2.4vw,4.4vh)]">Encara no ha jugat ningú.</p>
+                </div>
+              )}
             </>
           )}
-          {state && losers.length === 0 && (
-            <div className="flex flex-1 flex-col items-center justify-center gap-[4vh]">
-              <Tio happy={false} className="h-[38vh]" />
-              <p className="text-[min(2.4vw,4.4vh)]">Encara no ha jugat ningú.</p>
-              <Link href={`/tio/${ROOM}`} className={QUIET_BUTTON}>Torna al joc</Link>
-            </div>
-          )}
+          <BottomBar
+            points={totals.map((points) => points ?? 0)}
+            here={totals.map((points) => points !== undefined)}
+          >
+            {wine && played ? (
+              <BarButton onClick={() => setWine(false)}>Enrere</BarButton>
+            ) : (
+              <BarButton href={`/tio/${ROOM}/enigma2`}>Enrere</BarButton>
+            )}
+            {played && !wine ? (
+              <BarButton main onClick={() => setWine(true)}>Qui paga?</BarButton>
+            ) : (
+              <BarButton main href={`/tio/${ROOM}`}>Nova partida</BarButton>
+            )}
+          </BottomBar>
         </>
       )}
-
-      {offline && (
-        <p role="status" className="absolute inset-x-0 bottom-0 bg-[#8c2318] py-3 text-center text-2xl">
-          Sense connexió. Ho tornem a provar...
-        </p>
-      )}
-    </div>
+    </TvFrame>
   );
 }

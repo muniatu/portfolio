@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { DOLENTS_WORD, POEM, type DolentsState } from "@/lib/tio/dolents";
 import { PLAYERS, ROOM, toWords } from "@/lib/tio/game";
-import { BUTTON, QUIET_BUTTON } from "./buttons";
+import BottomBar, { BarButton } from "./BottomBar";
 import Lobby from "./Lobby";
 import Tio from "./Tio";
 import TvFrame from "./TvFrame";
@@ -80,10 +79,10 @@ function Cards({ state }: { state: DolentsState }) {
         {PLAYERS.map(({ name, color }, i) => (
           <div key={name} className="rounded-lg px-2 py-[1.4vh] text-center leading-tight" style={{ background: color, color: "#231108" }}>
             <span className="block truncate text-[min(2.2vw,4vh)]">{name}</span>
-            <span className="block text-[min(4.4vw,8vh)] leading-none tabular-nums">{state.points[i]}</span>
-            <span className="block text-[min(1.5vw,2.7vh)]">
-              Carbó rebut: {state.players.reduce((sum, other) => sum + other.threw[i], 0)}
+            <span className="block text-[min(4.4vw,8vh)] leading-none tabular-nums">
+              {state.players.reduce((sum, other) => sum + other.threw[i], 0)}
             </span>
+            <span className="block text-[min(1.5vw,2.7vh)]">Carbó rebut</span>
           </div>
         ))}
       </div>
@@ -126,6 +125,7 @@ export default function RegalsTv() {
           title="Regals i carbó"
           text="Quedeu-vos els regals i tireu el carbó als altres. De pressa, i compte amb el paper!"
           joined={state.players.map((p) => p.joined)}
+          back="/canco"
           onStart={() => press("start")}
         />
       )}
@@ -133,16 +133,12 @@ export default function RegalsTv() {
       {state && phase !== "lobby" && (
         <div className="flex min-h-0 flex-1 flex-col justify-between gap-[2vh]">
           <Verses words={WORDS} letters={letters} className="text-[min(3.2vw,7vh)]" />
-          <div className="flex items-center justify-center gap-[2.4vw]">
-            <Tio happy={phase === "done"} className="h-[20vh]" />
-            {phase === "done" && (
-              <Link href={`/tio/${ROOM}/enigma`} className={BUTTON}>Següent</Link>
-            )}
-            <button type="button" className={QUIET_BUTTON} onClick={() => press("reset")}>
-              {phase === "done" ? "Torna a jugar" : "Torna a començar"}
-            </button>
-          </div>
+          <Tio happy={phase === "done"} className="mx-auto h-[20vh]" />
           <Cards key={state.round} state={state} />
+          <BottomBar points={state.points} here={state.players.map((p) => p.joined)}>
+            <BarButton onClick={() => press("reset")}>{phase === "done" ? "Torna a jugar" : "Torna a començar"}</BarButton>
+            {phase === "done" && <BarButton main href={`/tio/${ROOM}/enigma`}>Següent</BarButton>}
+          </BottomBar>
         </div>
       )}
     </TvFrame>

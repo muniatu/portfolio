@@ -160,7 +160,8 @@ function Cami({ beat }: { beat: number }) {
       <path d="M200 -10v220" stroke="#e2b274" strokeWidth="50" />
       <g style={move(200, beat >= 4 ? 34 : -50, beat === 4 ? 1100 : 0)}><g transform="scale(.6)"><House /></g></g>
       <g style={move(x, y, beat === 0 ? 0 : beat === 1 ? 900 : 500)}>
-        <Tio x={-24} y={-17} width={48} height={35} happy={beat >= 4} />
+        {/* Looking right, where he is going. */}
+        <g transform="scale(-1 1)"><Tio x={-24} y={-17} width={48} height={35} happy={beat >= 4} /></g>
       </g>
       <g style={fade(beat === 2)}>
         <g style={move(246, 122, 0, `rotate(${beat === 2 ? 20 : 70}deg)`)}><Stick /></g>
@@ -175,7 +176,7 @@ const TUTORIALS = {
   regals: { Art: Regals, says: [...Array(2).fill("Un regal? Me'l quedo!"), ...Array(4).fill("Carbó? Tira'l a algú, de pressa!")] },
   enigma: { Art: Enigma, says: ["Una lletra cadascú, per torns", "Una lletra cadascú, per torns", "Si no hi és, perdeu un torró", "Ajudeu-vos entre tots!"] },
   apat: { Art: Apat, says: [...Array(3).fill("Llegeix la pista i escriu el plat"), ...Array(3).fill("Compte, sobren lletres!")] },
-  cami: { Art: Cami, says: ["El Tió s'escapa del camí...", "El Tió s'escapa del camí...", "Pica'l i hi tornarà!", "Pica'l i hi tornarà!", "El primer a casa guanya!", "El primer a casa guanya!"] },
+  cami: { Art: Cami, says: ["El Tió s'escapa del camí...", "El Tió s'escapa del camí...", "Pica'l al cap i hi tornarà!", "Pica'l al cap i hi tornarà!", "El primer a casa guanya!", "El primer a casa guanya!"] },
 };
 export type TutorialId = keyof typeof TUTORIALS;
 
