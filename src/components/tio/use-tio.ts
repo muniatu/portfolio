@@ -4,7 +4,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { CurrentGame } from "@/lib/tio/game";
 
 /** What the server adds to every game's state. */
-type Shared = { current: CurrentGame };
+type Shared = {
+  current: CurrentGame;
+  /** Whose phone is connected right now. */
+  here: boolean[];
+  /** Everyone's points this evening. */
+  totals: number[];
+};
 
 /** One message to the server, or just a read. */
 export async function request<S>(game: CurrentGame, action?: object): Promise<S & Shared> {

@@ -64,7 +64,8 @@ export default function TabernaTv() {
             tutorial="apat"
             title="L'àpat del Tió"
             text="Descobriu els set plats de la carta. Després, busqueu la paraula que amaguen."
-            joined={state.joined}
+            totals={state.totals}
+            here={state.here}
             back="/enigma"
             onStart={() => press("start")}
           />
@@ -129,8 +130,8 @@ export default function TabernaTv() {
         </div>
       </div>
       <BottomBar
-        points={state.points}
-        here={state.joined}
+        points={state.totals}
+        here={state.here}
       >
         <BarButton onClick={() => press("reset")}>{phase === "done" ? "Torna a jugar" : "Torna a començar"}</BarButton>
         {phase === "done" ? (

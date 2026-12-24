@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ROOM } from "@/lib/tio/game";
-import BottomBar, { BarButton, NO_POINTS } from "./BottomBar";
+import BottomBar, { BarButton } from "./BottomBar";
 import Tio from "./Tio";
 import Tutorial, { type TutorialId } from "./Tutorial";
 
@@ -11,14 +11,16 @@ export default function Lobby({
   title,
   text,
   tutorial,
-  joined,
+  totals,
+  here,
   back,
   onStart,
 }: {
   title: string;
   text: string;
   tutorial: TutorialId;
-  joined: boolean[];
+  totals: number[];
+  here: boolean[];
   /** The path of the screen before this one. */
   back: string;
   onStart: () => void;
@@ -38,7 +40,7 @@ export default function Lobby({
         </p>
       </div>
       <Tutorial id={tutorial} />
-      <BottomBar points={NO_POINTS} here={joined}>
+      <BottomBar points={totals} here={here}>
         <BarButton href={`/tio/${ROOM}${back}`}>Enrere</BarButton>
         <BarButton
           main
