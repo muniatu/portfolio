@@ -2,109 +2,67 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { ROOM } from "@/lib/tio/game";
-import {
-  DIRECTIONS, LETTER_ORDER, NORDOEST_WORD, STEPS, pathFor, type NordoestState,
-} from "@/lib/tio/nordoest";
+import { PLAYERS, ROOM } from "@/lib/tio/game";
+import { NORDOEST_WORD, type NordoestState } from "@/lib/tio/nordoest";
 import { BUTTON, QUIET_BUTTON } from "./buttons";
+import { House } from "./Forest";
 import Lobby from "./Lobby";
-import PlayerChips from "./PlayerChips";
-import { Stick } from "./StickPicker";
 import Tio from "./Tio";
 import TvFrame from "./TvFrame";
 import { SCALE, useBells } from "./use-bells";
 import { useTio } from "./use-tio";
 
-/** One step on the map, in map units. */
-const STRIDE = 100;
-const toPoint = (direction: number): [number, number] => {
-  const angle = (direction * Math.PI) / 4;
-  return [Math.sin(angle) * STRIDE, -Math.cos(angle) * STRIDE];
-};
+const PLACES = ["1r", "2n", "3r", "4t"];
 
-/** The path walked so far, with the Tió always in the middle of the fog. */
-function FogMap({ path, walked, pointing, home }: {
-  path: number[];
-  walked: number;
-  /** Where the stick points, once the right way is known. */
-  pointing: number | null;
-  home: boolean;
-}) {
-  const points: [number, number][] = [[0, 0]];
-  for (const direction of path.slice(0, walked)) {
-    const [x, y] = points[points.length - 1];
-    const [dx, dy] = toPoint(direction);
-    points.push([x + dx, y + dy]);
-  }
-  const [x, y] = points[points.length - 1];
+/** One person's Tió on his way to the house, which is on the right. */
+function Lane({ player, state }: { player: number; state: NordoestState }) {
+  const { name, color } = PLAYERS[player - 1];
+  const i = player - 1;
+  const place = state.places[i];
+  const over = state.phase === "done";
 
   return (
-    <div data-fog className="relative aspect-square w-[min(100cqw,100cqh)] overflow-hidden rounded-full bg-[#dfe9e4]">
-      <svg viewBox="-190 -190 380 380" className="h-full w-full" aria-hidden>
-        <g className="transition-transform duration-1000 ease-in-out" style={{ transform: `translate(${-x}px, ${-y}px)` }}>
-          <polyline
-            points={points.map((p) => p.join(",")).join(" ")}
-            fill="none"
-            stroke="#8a5429"
-            strokeWidth="9"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeDasharray="2 20"
-          />
-          {home && (
-            <g transform={`translate(${x} ${y - 62})`}>
-              <path d="M-46 0h92v58h-92z" fill="#b3261e" />
-              <path d="M-60 4 0-48 60 4z" fill="#231108" />
-              <path d="M-11 22h22v36h-22z" fill="#ffc53d" />
-            </g>
-          )}
-        </g>
-      </svg>
-      <div
-        className={`absolute inset-0 transition-opacity duration-1000 ${home ? "opacity-0" : ""}`}
-        style={{ background: "radial-gradient(circle, rgba(255,255,255,0) 22%, rgba(236,243,240,.96) 62%)" }}
-      />
-      {pointing !== null && (
-        <div className="absolute inset-[16%] flex justify-center" style={{ transform: `rotate(${pointing * 45}deg)` }}>
-          <div className="h-[34%]"><Stick /></div>
+    <div data-lane className={`flex min-h-0 flex-1 items-center gap-[1.4vw] ${state.joined[i] ? "" : "opacity-40"}`}>
+      <p className="w-[14vw] shrink-0 rounded-md py-[1vh] text-center text-[min(1.8vw,3.3vh)] leading-tight text-[#231108]" style={{ background: color }}>
+        {name}
+      </p>
+      <div className="relative h-full min-w-0 flex-1">
+        <div className="absolute inset-x-0 bottom-[18%] h-[1.4vh] rounded-full bg-[#a9713c]" />
+        {/* As wide as his walk: all of the path except his own width. */}
+        <div className="absolute bottom-[18%] left-0 right-[8vw] h-[62%]">
+          <div className="absolute h-full w-[8vw] transition-[left] duration-700 ease-linear" style={{ left: `${state.progress[i]}%` }}>
+            {/* He looks left, and the house is on the right. */}
+            <Tio happy={place !== null} className="h-full w-full -scale-x-100" />
+          </div>
         </div>
-      )}
-      <Tio happy={home} className={`absolute left-1/2 w-[30%] -translate-x-1/2 -translate-y-1/2 transition-[top] duration-1000 ${home ? "top-[66%]" : "top-1/2"}`} />
+      </div>
+      <svg viewBox="-56 -46 112 100" className="h-[80%] w-[6vw] shrink-0" aria-hidden><House /></svg>
+      <p className="w-[11vw] shrink-0 text-center text-[min(2vw,3.7vh)] leading-tight text-[#ffc53d]">
+        {place && <span className="block text-[1.3em]">{PLACES[place - 1]}</span>}
+        {(place || over) && <span className="block tabular-nums">{state.points[i]} punts</span>}
+      </p>
     </div>
-  );
-}
-
-function Word({ found }: { found: number[] }) {
-  return (
-    <p className="flex justify-center gap-[0.18em] text-[min(5.4vw,10vh)] leading-none text-[#ffc53d]">
-      {[...NORDOEST_WORD].map((letter, i) => (
-        <span key={i} className="w-[0.8em] border-b-[0.07em] border-current pb-[0.08em] text-center">
-          <span className={`inline-block transition-[opacity,transform] duration-500 ${found.includes(i) ? "" : "scale-50 opacity-0"}`} aria-hidden={!found.includes(i)}>
-            {found.includes(i) ? letter : "\u00a0"}
-          </span>
-        </span>
-      ))}
-    </p>
   );
 }
 
 export default function NordoestTv() {
   const { state, offline, send } = useTio<NordoestState>("nordoest", 600);
   const { unlock, bells } = useBells();
-  const heard = useRef("");
+  const heard = useRef<{ phase: string; home: number } | null>(null);
 
   // Brings the phones to this game.
   useEffect(() => send({ type: "show" }), [send]);
 
   const phase = state?.phase;
+  const home = state?.places.filter(Boolean).length ?? 0;
   useEffect(() => {
     if (!phase) return;
     const before = heard.current;
-    heard.current = phase;
-    if (!before || before === phase) return;
-    if (phase === "done") bells(...SCALE);
-    else if (phase === "reveal") bells(SCALE[0], SCALE[2], SCALE[3]);
-  }, [phase, bells]);
+    heard.current = { phase, home };
+    if (!before) return;
+    if (phase === "done" && before.phase !== "done") bells(...SCALE);
+    else if (phase === "race" && home > before.home) bells(SCALE[0], SCALE[2], SCALE[3]);
+  }, [phase, home, bells]);
 
   function press(type: "start" | "reset") {
     if (!state) return;
@@ -120,7 +78,7 @@ export default function NordoestTv() {
             key={state.round}
             tutorial="cami"
             title="El Tió s'ha perdut"
-            text="El Tió està perdut al bosc i ha de trobar la seva casa. Dirigeix-lo amb el bastó!"
+            text="El Tió està perdut al bosc i ha de trobar la seva casa. Porteu-l'hi amb el bastó. El primer que arriba guanya més punts!"
             joined={state.joined}
             onStart={() => press("start")}
           />
@@ -129,75 +87,39 @@ export default function NordoestTv() {
     );
   }
 
-  const { step, left, limit, round } = state;
-  const path = pathFor(round);
   const done = phase === "done";
-  const walked = phase === "ready" ? 0 : phase === "choose" ? step : step + 1;
 
   return (
     <TvFrame waiting={false} offline={offline}>
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] grid-rows-[minmax(0,1fr)] gap-[4vw]">
-        <div className="my-[2vh] flex items-center justify-center [container-type:size]">
-          <FogMap path={path} walked={walked} pointing={phase === "reveal" ? path[step] : null} home={done} />
+      <div className="flex min-h-0 flex-1 flex-col gap-[2vh]">
+        <div className="px-[6vw] text-center">
+          <p className="text-[min(4.6vw,8.4vh)] leading-tight">
+            {phase === "ready" ? "Preparats..." : !done ? "Porteu el Tió a casa!" : home ? "El Tió ja és a casa!" : "S'ha fet fosc al bosc!"}
+          </p>
+          {done && (
+            <p className="text-[min(3vw,5.4vh)] leading-tight">
+              La casa era al <span className="text-[min(4.6vw,8.4vh)] tracking-[0.12em] text-[#ffc53d]">{NORDOEST_WORD}</span>
+            </p>
+          )}
         </div>
 
-        <div className="flex h-full min-h-0 flex-col justify-between gap-[2vh]">
-          <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-[3vh] text-center">
-            {phase === "ready" && <p className="text-[min(6vw,11vh)]">Preparats...</p>}
-            {phase === "choose" && (
-              <>
-                <p className="text-[min(1.8vw,3.3vh)] opacity-80">Cruïlla {step + 1} de {STEPS}</p>
-                <p className="text-[min(4.6vw,8.4vh)] leading-tight">Cap on ha d&apos;anar el Tió?</p>
-                <p className="text-[min(2vw,3.7vh)] opacity-80">Cada mòbil sap per on NO ha d&apos;anar. Parleu!</p>
-              </>
-            )}
-            {phase === "reveal" && (
-              <>
-                <p className="text-[min(3vw,5.4vh)]">El camí era cap a</p>
-                <p className="text-[min(9vw,16vh)] leading-none text-[#ffc53d]">{DIRECTIONS[path[step]]}</p>
-              </>
-            )}
-            {done && <p className="text-[min(4.6vw,8.4vh)] leading-tight">El Tió ja és a casa!</p>}
-            <Word found={LETTER_ORDER.slice(0, walked)} />
-            {done && (
-              <div className="flex items-center gap-[1.4vw]">
-                <Link href={`/tio/${ROOM}/enigma2`} className={BUTTON}>Següent</Link>
-                <button type="button" className={QUIET_BUTTON} onClick={() => press("reset")}>
-                  Torna a jugar
-                </button>
-              </div>
-            )}
-          </div>
+        <div className="flex min-h-0 flex-1 flex-col gap-[1vh] pr-[4vw]">
+          {PLAYERS.map(({ name }, i) => <Lane key={name} player={i + 1} state={state} />)}
+        </div>
 
-          {phase === "choose" && (
-            <div className="h-[1.6vh] overflow-hidden rounded-full bg-black/30">
-              <div
-                key={step}
-                className="h-full bg-[#ffc53d] transition-[width] duration-700 ease-linear"
-                style={{ width: `${(left / limit) * 100}%` }}
-              />
-            </div>
-          )}
-          <PlayerChips
-            points={state.points}
-            solved={state.picks.map((pick) => pick !== null)}
-            answering={phase === "choose"}
-          />
-          {!done && (
-            <div className="flex justify-end gap-[1vw]">
-              <button type="button" className={QUIET_BUTTON} onClick={() => press("reset")}>
-                Torna a començar
-              </button>
-              <button
-                type="button"
-                className={QUIET_BUTTON}
-                disabled={phase !== "choose"}
-                onClick={() => send({ type: "skip", round, step })}
-              >
-                Salta
-              </button>
-            </div>
-          )}
+        {phase === "race" && (
+          <div className="h-[1.6vh] shrink-0 overflow-hidden rounded-full bg-black/30">
+            <div
+              className="h-full bg-[#ffc53d] transition-[width] duration-700 ease-linear"
+              style={{ width: `${(state.left / state.limit) * 100}%` }}
+            />
+          </div>
+        )}
+        <div className="flex items-center justify-center gap-[1.4vw]">
+          {done && <Link href={`/tio/${ROOM}/enigma2`} className={BUTTON}>Següent</Link>}
+          <button type="button" className={QUIET_BUTTON} onClick={() => press("reset")}>
+            {done ? "Torna a jugar" : "Torna a començar"}
+          </button>
         </div>
       </div>
     </TvFrame>

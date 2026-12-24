@@ -1,14 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { CurrentGame } from "@/lib/tio/game";
-import {
-  DIRECTIONS, NORDOEST_WORD, STEPS, cluesFor, pathFor, type NordoestAction, type NordoestState,
-} from "@/lib/tio/nordoest";
+import { NORDOEST_WORD, type NordoestAction, type NordoestState } from "@/lib/tio/nordoest";
+import PathRunner from "./PathRunner";
 import PhoneFrame, { PhoneMessage } from "./PhoneFrame";
-import { playSound } from "./phone-sounds";
-import StickPicker from "./StickPicker";
 import { useTio } from "./use-tio";
+
+const PLACES = ["El primer!", "El segon!", "El tercer!", "El quart!"];
 
 export default function NordoestPhone({
   player,
@@ -17,27 +16,34 @@ export default function NordoestPhone({
   player: number;
   onCurrent: (game: CurrentGame) => void;
 }) {
+  /** How far this Tió is, and in which round. */
+  const mine = useRef({ round: -1, progress: 0 });
   const next = useCallback(
-    (state: NordoestState): NordoestAction | null =>
-      state.joined[player - 1] ? null : { type: "join", round: state.round, player },
+    (state: NordoestState): NordoestAction | null => {
+      const { round, phase } = state;
+      if (!state.joined[player - 1]) return { type: "join", round, player };
+      const { progress } = mine.current;
+      const news = mine.current.round === round && progress > state.progress[player - 1];
+      return phase === "race" && news ? { type: "run", round, player, progress } : null;
+    },
     [player],
   );
   const { state, offline, send } = useTio<NordoestState, NordoestAction>("nordoest", 600, next);
-  /** The pick made here, so the phone does not wait for the server to say so. */
-  const [sent, setSent] = useState({ key: "", direction: 0 });
 
   useEffect(() => {
     if (state) onCurrent(state.current);
   }, [state, onCurrent]);
 
-  // How this person's own choice turned out. No choice is a miss too.
-  const outcome =
-    state?.phase === "reveal"
-      ? state.picks[player - 1] === pathFor(state.round)[state.step] ? "win" : "bad"
-      : null;
+  // Everyone sets off at the same moment, not when their phone next asks.
+  const [off, setOff] = useState(-1);
+  const ready = state?.phase === "ready";
+  const round = state?.round ?? -1;
+  const left = state?.left ?? 0;
   useEffect(() => {
-    if (outcome) playSound(outcome);
-  }, [outcome]);
+    if (!ready) return;
+    const timer = setTimeout(() => setOff(round), left);
+    return () => clearTimeout(timer);
+  }, [ready, round, left]);
 
   if (!state) {
     return (
@@ -47,72 +53,49 @@ export default function NordoestPhone({
     );
   }
 
-  const { phase, step, round } = state;
-  const key = `${round}:${step}`;
-  const pick = state.picks[player - 1] ?? (sent.key === key ? sent.direction : null);
-  const wrong = cluesFor(round, step, state.dealt)[player] ?? [];
-  const right = pathFor(round)[step];
-  const points = state.points[player - 1];
+  const { phase } = state;
+  const place = state.places[player - 1];
+  const racing = phase === "race" || (ready && off === round);
 
   return (
-    <PhoneFrame player={player} points={phase === "lobby" || phase === "done" ? null : points} offline={offline}>
-      {phase === "choose" && pick === null ? (
-        <div className="flex flex-1 flex-col justify-center gap-4 px-5 pb-4">
-          <p className="text-center text-2xl leading-snug">
-            {wrong.length > 0
-              ? "Tu saps que per les vermelles NO hi va. Pregunteu-vos què sap cadascú!"
-              : "Tu no tens cap pista. Escolta els altres!"}
-          </p>
-          <StickPicker
-            key={key}
-            wrong={wrong}
-            onPick={(direction) => {
-              setSent({ key, direction });
-              playSound("pick");
-              navigator.vibrate?.(20);
-              send({ type: "pick", round, player, step, direction });
-            }}
-          />
-          <p className="text-center text-lg opacity-80">Només pots triar una vegada.</p>
-        </div>
+    <PhoneFrame player={player} points={null} offline={offline}>
+      {racing && !place ? (
+        <PathRunner
+          key={round}
+          from={state.progress[player - 1]}
+          onMove={(progress) => {
+            mine.current = { round, progress };
+            if (progress === 100) send({ type: "run", round, player, progress });
+          }}
+        />
       ) : (
         <PhoneMessage>
           {phase === "lobby" && (
             <>
               <p className="text-4xl leading-tight">El Tió s&apos;ha perdut</p>
               <p className="text-2xl leading-snug">
-                El Tió està perdut al bosc i ha de trobar la seva casa. Dirigeix-lo amb el bastó!
+                Porta el teu Tió a casa. Quan s&apos;escapi del camí, pica&apos;l amb el dit i hi tornarà.
               </p>
               <p className="text-xl leading-snug">
-                Cada mòbil sap per on NO ha d&apos;anar. Ajunteu les pistes... si us en refieu!
+                Si el piques quan va bé, s&apos;espanta i es para. El primer que arriba guanya més punts!
               </p>
               <p className="text-lg opacity-75">Mira la tele, comencem de seguida.</p>
             </>
           )}
-          {phase === "ready" && <p className="text-4xl">Preparats...</p>}
-          {phase === "choose" && pick !== null && (
+          {ready && <p className="text-4xl">Preparats...</p>}
+          {phase === "race" && place && (
             <>
-              <p className="text-2xl">Has triat</p>
-              <p className="text-7xl text-[#ffc53d]">{DIRECTIONS[pick]}</p>
-              {wrong.length > 0 && (
-                <p className="text-xl leading-snug">
-                  Per aquí no: {wrong.map((d) => DIRECTIONS[d]).join(", ")}
-                </p>
-              )}
-            </>
-          )}
-          {phase === "reveal" && (
-            <>
-              <p className="text-3xl">{pick === right ? "Molt bé!" : pick === null ? "Massa tard!" : "Per aquí no era!"}</p>
-              <p className="text-7xl text-[#ffc53d]">{DIRECTIONS[right]}</p>
-              <p className="text-xl">Cruïlla {step + 1} de {STEPS}</p>
+              <p className="text-3xl">Ja és a casa!</p>
+              <p className="text-5xl text-[#ffc53d]">{PLACES[place - 1]}</p>
+              <p className="text-2xl">{state.points[player - 1]} punts</p>
             </>
           )}
           {phase === "done" && (
             <>
-              <p className="text-2xl">La paraula és</p>
+              <p className="text-3xl">{place ? PLACES[place - 1] : "El teu Tió encara és al bosc"}</p>
+              <p className="text-2xl">Has fet {state.points[player - 1]} punts</p>
+              <p className="text-2xl">La casa era al</p>
               <p className="text-6xl tracking-wide text-[#ffc53d]">{NORDOEST_WORD}</p>
-              <p className="text-2xl">Has fet {points} punts</p>
             </>
           )}
         </PhoneMessage>

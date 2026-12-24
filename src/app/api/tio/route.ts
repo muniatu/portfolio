@@ -12,7 +12,7 @@ import {
   type EnigmaAction, type EnigmaId,
 } from "@/lib/tio/enigma";
 import {
-  nordoestField, nordoestResult, packPick, parseNordoest, readNordoest, type NordoestAction,
+  nordoestField, nordoestResult, parseNordoest, readNordoest, type NordoestAction,
 } from "@/lib/tio/nordoest";
 import {
   isSolved, parseTaberna, readTaberna, tabernaField, tabernaResult, type TabernaAction,
@@ -147,14 +147,18 @@ async function playNordoest(raw: Raw, action: NordoestAction) {
   const now = Date.now();
   const state = readNordoest(raw, now);
   if (action.round !== state.round) return;
-  const mark = (name: string, value = now) => stamp(raw, nordoestField(state.round, name), value);
+  const mark = (name: string) => stamp(raw, nordoestField(state.round, name), now);
 
   if (action.type === "reset") await add(raw, "n:round");
   else if (action.type === "start") await mark("start");
   else if (action.type === "join") await mark(`join${action.player}`);
-  else if (state.phase !== "choose" || state.step !== action.step) return;
-  else if (action.type === "skip") await mark(`skip${action.step}`);
-  else await mark(`s${action.step}p${action.player}`, packPick(now, action.direction));
+  else if (state.phase !== "race" || action.progress <= state.progress[action.player - 1]) return;
+  else if (action.progress === 100) await mark(`home${action.player}`);
+  else {
+    const field = nordoestField(state.round, `run${action.player}`);
+    if (!(await hset(HASH, field, action.progress))) throw new Error("write failed");
+    raw[field] = String(action.progress);
+  }
 }
 
 /** Every game's round: where it is stored, where it stands and how to end it. */

@@ -1,9 +1,9 @@
 /**
- * El Tió s'ha perdut: eight crossroads in the fog. Each phone knows a few
- * directions that are wrong; only by putting them all together is one left.
- * Everyone picks for themselves, so it is up to them whom to believe.
+ * El Tió s'ha perdut: a race to the house. Everyone has their own Tió on
+ * their phone. He keeps wandering off the path, and a tap of the stick
+ * sends him back. The first one home gets the most points.
  *
- * Like the menu game, the clock runs by itself from the stored times.
+ * Each phone runs its own Tió and only tells the server how far he got.
  *
  * No value imports on purpose, so the Node test runner can load it directly.
  */
@@ -11,142 +11,128 @@ import type { MinigameResult } from "./game";
 
 export const NORDOEST_WORD = "NORDOEST";
 
-/** Clockwise from north. The last one is the hidden word, so it is never spelled out. */
-export const DIRECTIONS = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"];
-const HOME = 7;
-
-export const STEPS = NORDOEST_WORD.length;
-/** Which letter each crossroads uncovers; the first ones come last. */
-export const LETTER_ORDER = [4, 5, 7, 6, 2, 1, 3, 0];
-
 export const READY_MS = 4_000;
-export const REVEAL_MS = 4_500;
-/** 60 seconds at the first crossroads, 39 at the last: time to talk. */
-export const stepMs = (step: number) => 60_000 - step * 3_000;
+/** Whoever is not home by then stays in the woods. */
+export const RACE_MS = 75_000;
+/** In the order they get home. */
+export const HOME_POINTS = [200, 150, 120, 100];
+/** For almost getting there, always less than being the last one home. */
+export const LOST_POINTS = 80;
 
 const PLAYERS = [1, 2, 3, 4];
 
-/** Extra for each person when everybody finds the way. */
-export const TOGETHER_POINTS = 5;
+/* ---------- The Tió on one phone ---------- */
 
-/** From 25 points for an instant right answer down to 10. */
-export const pointsFor = (step: number, took: number) =>
-  10 + Math.round(15 * Math.max(0, 1 - took / stepMs(step)));
+/** From the start to the house, never leaving the middle of the path. */
+const RUN_MS = 27_000;
+const STUN_MS = 900;
+const BACK_MS = 200;
+/** How far out he can wander; 1 is the edge of the path. */
+const FAR = 1.8;
 
-/** A small seeded generator, so every screen deals the same game. */
-function seeded(seed: number) {
-  let a = (seed + 1) * 0x9e3779b1;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export type Runner = {
+  /** From 0 to 100, which is home. */
+  progress: number;
+  /** Across the path: 0 in the middle, 1 and -1 at its edges. */
+  x: number;
+  /** Which way he is wandering off, or 0. */
+  veer: -1 | 0 | 1;
+  /** How wild this escape is: some are a stroll, some a dash. */
+  dash: number;
+  /** Time until he wanders off again. */
+  calm: number;
+  /** Time left standing still, after a tap he did not deserve. */
+  stun: number;
+  /** Time on his feet, for his hopping and wriggling. */
+  age: number;
+};
 
-/** The way home. Never the same direction twice running, and never straight back. */
-export function pathFor(round: number): number[] {
-  const random = seeded(round * 101);
-  const path = [HOME];
-  while (path.length < STEPS) {
-    const after = path[0];
-    const direction = Math.floor(random() * 8);
-    if (direction !== after && direction !== (after + 4) % 8) path.unshift(direction);
+export const newRunner = (progress = 0): Runner => ({
+  progress, x: 0, veer: 0, dash: 1, calm: 700, stun: 0, age: 0,
+});
+export const isOff = ({ x }: Runner) => Math.abs(x) > 1;
+
+/** Moves him `ms` forward. Outside the path he gets nowhere. */
+export function run(tio: Runner, ms: number, random: () => number = Math.random): Runner {
+  if (tio.progress >= 100) return tio;
+  if (tio.stun > 0) return { ...tio, stun: Math.max(0, tio.stun - ms) };
+
+  const next = { ...tio, age: tio.age + ms };
+  if (next.veer) {
+    // Restless from the start, and frantic near home.
+    const toEdge = (850 - 3 * next.progress) / next.dash;
+    next.x = Math.max(-FAR, Math.min(FAR, next.x + (next.veer * ms) / toEdge));
+  } else {
+    next.x = Math.sign(next.x) * Math.max(0, Math.abs(next.x) - ms / BACK_MS);
+    next.calm -= ms;
+    if (next.calm <= 0) {
+      next.veer = random() < 0.5 ? -1 : 1;
+      next.dash = 0.7 + random() * 0.9;
+    }
   }
-  return path;
+  // The straighter he walks, the faster.
+  if (!isOff(next)) {
+    next.progress = Math.min(100, next.progress + (100 * ms * (1 - 0.5 * Math.abs(next.x))) / RUN_MS);
+  }
+  return next;
 }
 
-/** The wrong directions each of these players knows about, dealt like cards. */
-export function cluesFor(round: number, step: number, dealt: number[]): Record<number, number[]> {
-  const random = seeded(round * 101 + step + 1);
-  const wrong = DIRECTIONS.map((_, i) => i).filter((i) => i !== pathFor(round)[step]);
-  for (let i = wrong.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [wrong[i], wrong[j]] = [wrong[j], wrong[i]];
-  }
-  const clues: Record<number, number[]> = Object.fromEntries(dealt.map((p) => [p, []]));
-  // Whoever gets fewer changes at every crossroads.
-  wrong.forEach((direction, i) => clues[dealt[(i + step) % dealt.length]].push(direction));
-  return clues;
+/** A tap: back to the path if he was leaving it, a fright if he was not. */
+export function hit(tio: Runner, random: () => number = Math.random): { tio: Runner; how: "back" | "fright" | "none" } {
+  if (tio.stun > 0 || tio.progress >= 100) return { tio, how: "none" };
+  if (tio.veer) return { tio: { ...tio, veer: 0, calm: 440 + random() * 460 }, how: "back" };
+  // Still on his way back: a second tap in a hurry does no harm.
+  if (Math.abs(tio.x) > 0.02) return { tio, how: "none" };
+  return { tio: { ...tio, stun: STUN_MS }, how: "fright" };
 }
+
+/* ---------- The race everyone shares ---------- */
 
 export type NordoestState = {
   round: number;
-  phase: "lobby" | "ready" | "choose" | "reveal" | "done";
-  step: number;
+  phase: "lobby" | "ready" | "race" | "done";
   left: number;
   limit: number;
   joined: boolean[];
-  /** Who holds clues: everyone who was in at the start. */
-  dealt: number[];
-  /** What each player picked at this crossroads, if anything. */
-  picks: (number | null)[];
+  /** How far each Tió is, from 0 to 100. */
+  progress: number[];
+  /** Who got home first, from 1; null while still out there. */
+  places: (number | null)[];
   points: number[];
 };
 
 export const nordoestField = (round: number, name: string) => `n${round}:${name}`;
 const num = (raw: Record<string, string>, field: string) => Number(raw[field]) || 0;
 
-/** A pick and its moment in one number, so the first one always wins. */
-export const packPick = (now: number, direction: number) => now * 10 + direction;
-
-/** A game that was cut short is over, with the points made so far. */
 function readRound(raw: Record<string, string>, round: number, now: number): NordoestState {
-  const state = walk(raw, round, now);
-  if (!num(raw, nordoestField(round, "end"))) return state;
-  return { ...state, phase: "done", step: STEPS - 1, left: 0, limit: 0 };
-}
-
-function walk(raw: Record<string, string>, round: number, now: number): NordoestState {
   const get = (name: string) => num(raw, nordoestField(round, name));
   const start = get("start");
   const joinedAt = PLAYERS.map((p) => get(`join${p}`));
-  const inAtStart = PLAYERS.filter((_, i) => joinedAt[i] > 0 && joinedAt[i] <= start);
-  const points = PLAYERS.map(() => 0);
+  const home = PLAYERS.map((p) => get(`home${p}`));
+  const progress = home.map((at, i) => (at ? 100 : Math.min(99, get(`run${i + 1}`))));
+  const places = home.map((at) => (at ? home.filter((other) => other && other < at).length + 1 : null));
   const base = {
     round,
+    left: 0,
+    limit: 0,
     joined: joinedAt.map((at) => at > 0),
-    dealt: inAtStart.length ? inAtStart : PLAYERS,
-    points,
+    progress,
+    places,
+    points: places.map((place, i) =>
+      place ? HOME_POINTS[place - 1] : Math.floor((progress[i] / 100) * LOST_POINTS),
+    ),
   };
-  const none = PLAYERS.map(() => null);
 
-  if (!start) return { ...base, phase: "lobby", step: 0, left: 0, limit: 0, picks: none };
-  let opens = start + READY_MS;
-  if (now < opens) {
-    return { ...base, phase: "ready", step: 0, left: opens - now, limit: READY_MS, picks: none };
-  }
-
-  const path = pathFor(round);
-  for (let step = 0; ; step++) {
-    const limit = stepMs(step);
-    const votes = PLAYERS.map((p) => {
-      const packed = get(`s${step}p${p}`);
-      const at = Math.floor(packed / 10);
-      return packed && at >= opens && at <= opens + limit ? { at, direction: packed % 10 } : null;
-    });
-    votes.forEach((vote, i) => {
-      if (vote?.direction === path[step]) points[i] += pointsFor(step, vote.at - opens);
-    });
-    const together =
-      inAtStart.length > 1 && inAtStart.every((p) => votes[p - 1]?.direction === path[step]);
-    if (together) inAtStart.forEach((p) => { points[p - 1] += TOGETHER_POINTS; });
-    const picks = votes.map((vote) => vote?.direction ?? null);
-    const waited = inAtStart.map((p) => votes[p - 1]);
-    const everyone = waited.length > 0 && waited.every(Boolean);
-    const skipped = get(`skip${step}`);
-    const closes = Math.min(
-      everyone ? Math.max(...waited.map((vote) => vote?.at ?? 0)) : opens + limit,
-      skipped >= opens ? skipped : Infinity,
-    );
-
-    if (now < closes) return { ...base, phase: "choose", step, left: closes - now, limit, picks };
-    opens = closes + REVEAL_MS;
-    if (now < opens) {
-      return { ...base, phase: "reveal", step, left: opens - now, limit: REVEAL_MS, picks };
-    }
-    if (step === STEPS - 1) return { ...base, phase: "done", step, left: 0, limit: 0, picks };
-  }
+  if (get("end")) return { ...base, phase: "done" };
+  if (!start) return { ...base, phase: "lobby" };
+  const opens = start + READY_MS;
+  if (now < opens) return { ...base, phase: "ready", left: opens - now, limit: READY_MS };
+  // Whoever scans late may run too, but nobody has to wait for them.
+  const waited = PLAYERS.filter((_, i) => joinedAt[i] > 0 && joinedAt[i] <= start);
+  const everyone = waited.length > 0 && waited.every((p) => home[p - 1]);
+  const closes = opens + RACE_MS;
+  if (everyone || now >= closes) return { ...base, phase: "done" };
+  return { ...base, phase: "race", left: closes - now, limit: RACE_MS };
 }
 
 export const readNordoest = (raw: Record<string, string>, now: number) =>
@@ -170,23 +156,19 @@ export function nordoestResult(raw: Record<string, string>, now: number): Miniga
 export type NordoestAction =
   | { type: "start"; round: number }
   | { type: "reset"; round: number }
-  | { type: "skip"; round: number; step: number }
   | { type: "join"; round: number; player: number }
-  | { type: "pick"; round: number; player: number; step: number; direction: number };
+  | { type: "run"; round: number; player: number; progress: number };
 
 export function parseNordoest(body: unknown): NordoestAction | null {
   if (!body || typeof body !== "object") return null;
-  const { type, round, player, step, direction } = body as Record<string, unknown>;
+  const { type, round, player, progress } = body as Record<string, unknown>;
   const int = (v: unknown, min: number, max: number): v is number =>
     Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
 
   if (!int(round, 0, Number.MAX_SAFE_INTEGER)) return null;
   if (type === "start" || type === "reset") return { type, round };
-  if (type === "skip") return int(step, 0, STEPS - 1) ? { type, round, step } : null;
   if (!int(player, 1, PLAYERS.length)) return null;
   if (type === "join") return { type, round, player };
-  if (type === "pick" && int(step, 0, STEPS - 1) && int(direction, 0, 7)) {
-    return { type, round, player, step, direction };
-  }
+  if (type === "run" && int(progress, 0, 100)) return { type, round, player, progress };
   return null;
 }
