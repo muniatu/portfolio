@@ -28,6 +28,7 @@ function isNaked(pathname: string) {
     NAKED_PATHS.includes(pathname) ||
     pathname === NAKED_PREFIX ||
     pathname.startsWith(NAKED_PREFIX + "/") ||
+    pathname.startsWith("/tio/") || // the family Christmas game
     NAKED_SUFFIXES.some((suffix) => pathname.endsWith(suffix))
   );
 }
