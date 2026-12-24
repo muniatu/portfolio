@@ -49,22 +49,21 @@ export const TARGET_POINTS = TOTAL_LETTERS * POINTS_PER_LETTER;
 
 export type SongChar = { char: string; index: number | null; final: boolean };
 
-/** The song as lines of words. `index` counts letters; punctuation has none. */
-export const SONG_WORDS: SongChar[][][] = (() => {
+/** A text as lines of words. `index` counts letters; punctuation has none. */
+export function toWords(lines: string[], finalWord: string): SongChar[][][] {
+  const total = [...lines.join("")].filter(isLetter).length;
   let count = 0;
-  return SONG.map((line) =>
+  return lines.map((line) =>
     line.split(" ").map((word) =>
       [...word].map((char) => {
         const index = isLetter(char) ? count++ : null;
-        return {
-          char,
-          index,
-          final: index !== null && index >= TOTAL_LETTERS - FINAL_WORD.length,
-        };
+        return { char, index, final: index !== null && index >= total - finalWord.length };
       }),
     ),
   );
-})();
+}
+
+export const SONG_WORDS = toWords(SONG, FINAL_WORD);
 
 export type PlayerScore = { good: number; bad: number; joined: boolean };
 export type GameState = {
@@ -126,6 +125,11 @@ export function rankingOf(games: MinigameResult[]): Place[] {
     last: rows.length > 1 && same(row, rows[rows.length - 1]),
   }));
 }
+
+/** Which game is on the TV. Phones follow it, so nobody scans twice. */
+export type CurrentGame = "bons" | "taberna" | "dolents";
+export const CURRENT_GAMES: CurrentGame[] = ["bons", "taberna", "dolents"];
+export const CURRENT_FIELD = "current";
 
 /** One Redis hash holds every round; a new round just reads new fields. */
 export const HASH = `tio:${ROOM}`;

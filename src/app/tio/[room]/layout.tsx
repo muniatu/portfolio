@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Lilita_One } from "next/font/google";
 import { notFound } from "next/navigation";
+import Music from "@/components/tio/Music";
 import { ROOM } from "@/lib/tio/game";
 
 const lilita = Lilita_One({ weight: "400", subsets: ["latin"], display: "swap" });
@@ -24,6 +25,7 @@ export default async function TioLayout({
   return (
     <main lang="ca" className={`${lilita.className} bg-[#12352b] text-[#fff3dc]`}>
       {children}
+      <Music />
     </main>
   );
 }
