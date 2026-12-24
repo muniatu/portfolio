@@ -8,7 +8,17 @@ import PhoneGame from "./PhoneGame";
 import RegalsPhone from "./RegalsPhone";
 import TabernaPhone from "./TabernaPhone";
 
-const GAMES = { bons: PhoneGame, taberna: TabernaPhone, dolents: RegalsPhone, enigma: EnigmaPhone, nordoest: NordoestPhone };
+type Props = { player: number; onCurrent: (game: CurrentGame) => void };
+const LastEnigma = (props: Props) => <EnigmaPhone id="enigma2" {...props} />;
+
+const GAMES = {
+  bons: PhoneGame,
+  taberna: TabernaPhone,
+  dolents: RegalsPhone,
+  enigma: EnigmaPhone,
+  nordoest: NordoestPhone,
+  enigma2: LastEnigma,
+};
 
 /** One person's phone. It plays whichever game is on the TV. */
 export default function Phone({ player }: { player: number }) {

@@ -1,11 +1,19 @@
-import { ENIGMA_ANSWER, type EnigmaState } from "@/lib/tio/enigma";
+import { PUZZLES, type EnigmaId, type EnigmaState } from "@/lib/tio/enigma";
 
 /** The blanks. Letters nobody found show in white once it is over. */
-export default function HangmanWords({ state, className }: { state: EnigmaState; className: string }) {
+export default function HangmanWords({
+  id,
+  state,
+  className,
+}: {
+  id: EnigmaId;
+  state: EnigmaState;
+  className: string;
+}) {
   const found = new Set(state.guesses.map((guess) => guess.letter));
   return (
     <p className={`flex flex-wrap justify-center gap-x-[0.9em] gap-y-[0.35em] leading-none ${className}`}>
-      {ENIGMA_ANSWER.split(" ").map((word) => (
+      {PUZZLES[id].answer.split(" ").map((word) => (
         <span key={word} className="flex gap-[0.14em]">
           {[...word].map((letter, i) => {
             const shown = found.has(letter) || state.phase === "done";

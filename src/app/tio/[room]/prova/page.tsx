@@ -8,6 +8,7 @@ const GAMES = [
   { id: "enigma", label: "Bons i dolents", tv: "/enigma" },
   { id: "apat", label: "L'àpat del Tió", tv: "/apat" },
   { id: "cami", label: "El Tió s'ha perdut", tv: "/cami" },
+  { id: "enigma2", label: "Taberna nordoest", tv: "/enigma2" },
   { id: "final", label: "Resultats finals", tv: "/final" },
 ];
 
