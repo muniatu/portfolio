@@ -2,14 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { PLAYERS } from "@/lib/tio/game";
-import { DIRECTIONS } from "@/lib/tio/nordoest";
-import { Stick } from "./StickPicker";
+import { House, Stick } from "./Forest";
+import Tio from "./Tio";
 
 const BEAT_MS = 1500;
 const CREAM = "#fff3dc";
 const DARK = "#231108";
 const GOLD = "#ffc53d";
-const RED = "#8c2318";
 
 /** Moves an SVG group. Without `ms` it jumps, which is how a loop restarts. */
 const move = (x: number, y: number, ms = 0, more = "") => ({
@@ -151,39 +150,22 @@ function Apat({ beat }: { beat: number }) {
   );
 }
 
-/** Who rules out what; only south-east is left. */
-const CLUES = [[0, 4], [2, 7], [1, 6], [5]];
-
+/** He wanders off, gets a tap, comes back and walks home. */
 function Cami({ beat }: { beat: number }) {
-  const wrong = CLUES.slice(0, beat + 1).flat();
-  const pointing = beat >= 4;
+  const x = beat === 1 || beat === 2 ? 236 : 200;
+  const y = beat >= 4 ? 74 : 138;
   return (
-    <>
-      {PLAYERS.map(({ name, color }, i) => (
-        <g key={name} style={{ opacity: beat >= i ? 1 : 0.3, transition: "opacity 300ms" }}>
-          <rect x="4" y={12 + i * 46} width="150" height="36" rx="8" fill={color} />
-          <Label x={79} y={30 + i * 46} size={14} fill={DARK}>
-            {name}: {CLUES[i].map((d) => DIRECTIONS[d]).join(", ")} no
-          </Label>
-        </g>
-      ))}
-      <circle cx="292" cy="100" r="98" fill="rgba(0,0,0,.2)" />
-      <g style={{ transform: `translate(292px, 100px) rotate(${pointing ? 135 : 0}deg)`, transition: "transform 600ms ease-out" }}>
-        <svg x="-11" y="-55" width="22" height="110" viewBox="0 0 40 200"><Stick /></svg>
+    <Screen>
+      <path d="M200 -10v220" stroke="#a9713c" strokeWidth="56" />
+      <path d="M200 -10v220" stroke="#e2b274" strokeWidth="50" />
+      <g style={move(200, beat >= 4 ? 34 : -50, beat === 4 ? 1100 : 0)}><g transform="scale(.6)"><House /></g></g>
+      <g style={move(x, y, beat === 0 ? 0 : beat === 1 ? 900 : 500)}>
+        <Tio x={-24} y={-17} width={48} height={35} happy={beat >= 4} />
       </g>
-      {DIRECTIONS.map((name, d) => {
-        const x = 292 + Math.sin((d * Math.PI) / 4) * 77;
-        const y = 100 - Math.cos((d * Math.PI) / 4) * 77;
-        const no = wrong.includes(d);
-        const yes = pointing && !no;
-        return (
-          <g key={name}>
-            <circle cx={x} cy={y} r="18" fill={no ? RED : yes ? GOLD : CREAM} style={{ transition: "fill 300ms" }} />
-            <Label x={x} y={y} size={15} fill={no ? CREAM : DARK}>{name}</Label>
-          </g>
-        );
-      })}
-    </>
+      <g style={fade(beat === 2)}>
+        <g style={move(246, 122, 0, `rotate(${beat === 2 ? 20 : 70}deg)`)}><Stick /></g>
+      </g>
+    </Screen>
   );
 }
 
@@ -193,7 +175,7 @@ const TUTORIALS = {
   regals: { Art: Regals, says: [...Array(2).fill("Un regal? Me'l quedo!"), ...Array(4).fill("Carbó? Tira'l a algú, de pressa!")] },
   enigma: { Art: Enigma, says: ["Una lletra cadascú, per torns", "Una lletra cadascú, per torns", "Si no hi és, perdeu un torró", "Ajudeu-vos entre tots!"] },
   apat: { Art: Apat, says: [...Array(3).fill("Llegeix la pista i escriu el plat"), ...Array(3).fill("Compte, sobren lletres!")] },
-  cami: { Art: Cami, says: [...Array(2).fill("Cada mòbil sap per on NO"), ...Array(2).fill("Ajunteu totes les pistes"), ...Array(2).fill("Gireu el bastó cap on queda!")] },
+  cami: { Art: Cami, says: ["El Tió s'escapa del camí...", "El Tió s'escapa del camí...", "Pica'l i hi tornarà!", "Pica'l i hi tornarà!", "El primer a casa guanya!", "El primer a casa guanya!"] },
 };
 export type TutorialId = keyof typeof TUTORIALS;
 
