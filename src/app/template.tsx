@@ -20,8 +20,13 @@ export default function Template({ children }: { children: React.ReactNode }) {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior });
   }, [pathname]);
 
-  // Talks animate their own slide changes inside a frame that must not move.
-  if (pathname === "/talks" || pathname.startsWith("/talks/")) {
+  // Talks animate their own slide changes inside a frame that must not move,
+  // and the Christmas game fills the screen.
+  if (
+    pathname === "/talks" ||
+    pathname.startsWith("/talks/") ||
+    pathname.startsWith("/tio/")
+  ) {
     return <>{children}</>;
   }
 
