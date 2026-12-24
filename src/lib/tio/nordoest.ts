@@ -31,6 +31,8 @@ const BACK_MS = 200;
 const FAR = 1.6;
 /** How much further a tap from behind sends him. */
 const PUSH = 0.45;
+/** Off the path he wanders back towards the start, at this share of his pace. */
+const LOSING = 0.5;
 
 export type Runner = {
   /** From 0 to 100, which is home. */
@@ -41,6 +43,8 @@ export type Runner = {
   veer: -1 | 0 | 1;
   /** How wild this escape is: some are a stroll, some a dash. */
   dash: number;
+  /** How far out he changes his mind and bolts the other way, or 0. */
+  feint: number;
   /** Time until he wanders off again. */
   calm: number;
   /** Time left standing still, after a tap he did not deserve. */
@@ -50,11 +54,11 @@ export type Runner = {
 };
 
 export const newRunner = (progress = 0): Runner => ({
-  progress, x: 0, veer: 0, dash: 1, calm: 700, stun: 0, age: 0,
+  progress, x: 0, veer: 0, dash: 1, feint: 0, calm: 700, stun: 0, age: 0,
 });
 export const isOff = ({ x }: Runner) => Math.abs(x) > 1;
 
-/** Moves him `ms` forward. Outside the path he gets nowhere. */
+/** Moves him `ms` on: forward on the path, and slowly backwards outside it. */
 export function run(tio: Runner, ms: number, random: () => number = Math.random): Runner {
   if (tio.progress >= 100) return tio;
   if (tio.stun > 0) return { ...tio, stun: Math.max(0, tio.stun - ms) };
@@ -62,18 +66,26 @@ export function run(tio: Runner, ms: number, random: () => number = Math.random)
   const next = { ...tio, age: tio.age + ms };
   if (next.veer) {
     // Time to learn at the start, and frantic near home.
-    const toEdge = (1_050 - 5 * next.progress) / next.dash;
+    const toEdge = (1_000 - 6.2 * next.progress) / next.dash;
     next.x = Math.max(-FAR, Math.min(FAR, next.x + (next.veer * ms) / toEdge));
+    if (next.feint && next.x * next.veer >= next.feint) {
+      next.veer = next.veer === 1 ? -1 : 1;
+      next.feint = 0;
+    }
   } else {
     next.x = Math.sign(next.x) * Math.max(0, Math.abs(next.x) - ms / BACK_MS);
     next.calm -= ms;
     if (next.calm <= 0) {
       next.veer = random() < 0.5 ? -1 : 1;
-      next.dash = 0.7 + random() * 0.9;
+      next.dash = 0.8 + random() * 0.9;
+      // Hardly ever at the start, and every other time near home.
+      next.feint = random() < 0.05 + next.progress / 200 ? 0.25 + random() * 0.5 : 0;
     }
   }
   // The straighter he walks, the faster.
-  if (!isOff(next)) {
+  if (isOff(next)) {
+    next.progress = Math.max(0, next.progress - (100 * ms * LOSING) / RUN_MS);
+  } else {
     next.progress = Math.min(100, next.progress + (100 * ms * (1 - 0.5 * Math.abs(next.x))) / RUN_MS);
   }
   return next;
@@ -93,7 +105,7 @@ export function hit(tio: Runner, side: -1 | 1, random: () => number = Math.rando
     const x = Math.max(-FAR, Math.min(FAR, tio.x + tio.veer * PUSH));
     return { tio: { ...tio, x }, how: "wrong" };
   }
-  if (tio.veer) return { tio: { ...tio, veer: 0, calm: 440 + random() * 460 }, how: "back" };
+  if (tio.veer) return { tio: { ...tio, veer: 0, feint: 0, calm: 440 + random() * (460 - 3 * tio.progress) }, how: "back" };
   // Still on his way back: a second tap in a hurry does no harm.
   if (Math.abs(tio.x) > 0.02) return { tio, how: "none" };
   return { tio: { ...tio, stun: STUN_MS }, how: "fright" };
