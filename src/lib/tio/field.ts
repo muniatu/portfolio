@@ -10,7 +10,7 @@ export type Piece = {
   y: number;
   speed: number;
   tilt: number;
-  /** An arengada dressed as a torró: only the tail and the eye give it away. */
+  /** An arengada dressed as a torró: the blue, the tail and the eye give it away. */
   disguised: boolean;
   /** Sideways swing, shared by the whole bunch. */
   sway: number;
