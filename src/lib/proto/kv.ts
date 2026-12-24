@@ -98,6 +98,16 @@ export async function hsetnx(key: string, field: string, value: number) {
   return (await call<number>(["hsetnx", key, field, String(value)])) !== null;
 }
 
+/** Removes a hash field. Returns false when the store did not answer. */
+export async function hdel(key: string, field: string) {
+  const mem = memoryStore();
+  if (mem) {
+    mem.get(key)?.delete(field);
+    return true;
+  }
+  return (await call<number>(["hdel", key, field])) !== null;
+}
+
 /**
  * Read the full hash. Returns {} when KV is not configured. A failed
  * request also returns {} unless `strict` is set, in which case it throws.

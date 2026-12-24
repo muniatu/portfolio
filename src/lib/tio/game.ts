@@ -128,6 +128,13 @@ export type CurrentGame = "bons" | "taberna" | "dolents" | "enigma" | "nordoest"
 export const CURRENT_GAMES: CurrentGame[] = ["bons", "taberna", "dolents", "enigma", "nordoest", "enigma2"];
 export const CURRENT_FIELD = "current";
 
+/** Phones say they are there every few seconds; after this long, they are gone. */
+export const BEAT_MS = 4_000;
+const GONE_MS = 12_000;
+export const seenField = (player: number) => `seen${player}`;
+export const hereNow = (raw: Record<string, string>, now: number) =>
+  PLAYERS.map((_, i) => now - num(raw, seenField(i + 1)) < GONE_MS);
+
 /** One Redis hash holds every round; a new round just reads new fields. */
 export const HASH = `tio:${ROOM}`;
 export const fieldFor = (round: number, name: string) => `r${round}:${name}`;

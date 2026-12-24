@@ -60,7 +60,8 @@ export default function EnigmaTv({ id }: { id: EnigmaId }) {
           tutorial="enigma"
           title={PUZZLES[id].title}
           text={`${ENIGMA_QUESTION} Endevineu-ho lletra a lletra, entre tots.`}
-          joined={state.joined}
+          totals={state.totals}
+          here={state.here}
           back={NEXT[id].back}
           onStart={() => {
             unlock();
@@ -80,8 +81,8 @@ export default function EnigmaTv({ id }: { id: EnigmaId }) {
           <HangmanWords id={id} state={state} className="text-[min(6.6vw,13vh)]" />
           <Lives lives={state.lives} total={LIVES} className="h-[7vh] w-auto" />
           <BottomBar
-            points={state.points}
-            here={state.joined}
+            points={state.totals}
+            here={state.here}
             turn={state.turn}
           >
             {done ? (

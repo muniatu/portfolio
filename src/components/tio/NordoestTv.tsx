@@ -76,7 +76,8 @@ export default function NordoestTv() {
             tutorial="cami"
             title="El Tió s'ha perdut"
             text="El Tió està perdut al bosc i ha de trobar la seva casa. Porteu-l'hi amb el bastó. El primer que arriba guanya més punts!"
-            joined={state.joined}
+            totals={state.totals}
+            here={state.here}
             back="/apat"
             onStart={() => press("start")}
           />
@@ -114,7 +115,7 @@ export default function NordoestTv() {
           </div>
         )}
       </div>
-      <BottomBar points={state.points} here={state.joined}>
+      <BottomBar points={state.totals} here={state.here}>
         <BarButton onClick={() => press("reset")}>{done ? "Torna a jugar" : "Torna a començar"}</BarButton>
         {done && <BarButton main href={`/tio/${ROOM}/enigma2`}>Següent</BarButton>}
       </BottomBar>

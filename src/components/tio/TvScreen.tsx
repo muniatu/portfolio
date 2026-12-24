@@ -72,7 +72,8 @@ export default function TvScreen() {
           tutorial="canco"
           title="Caga Tió!"
           text="Toqueu els torrons i deixeu passar les arengades. Entre tots, acabeu la cançó."
-          joined={state.players.map((p) => p.joined)}
+          totals={state.totals}
+          here={state.here}
           back=""
           onStart={() => press("start")}
         />
@@ -85,7 +86,7 @@ export default function TvScreen() {
             <Tio happy={phase === "done"} className="h-full max-h-[34vh] min-h-0 w-full self-end" />
             <Stacks state={state} />
           </div>
-          <BottomBar points={state.players.map((p) => stackOf(p) * state.perTorro)} here={state.players.map((p) => p.joined)}>
+          <BottomBar points={state.totals} here={state.here}>
             <BarButton onClick={() => press("reset")}>{phase === "done" ? "Torna a jugar" : "Torna a començar"}</BarButton>
             {phase === "done" && <BarButton main href={`/tio/${ROOM}/regals`}>Següent</BarButton>}
           </BottomBar>

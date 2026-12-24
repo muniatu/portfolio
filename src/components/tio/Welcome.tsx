@@ -13,7 +13,6 @@ import { request, useTio } from "./use-tio";
 export default function Welcome({ lanHost }: { lanHost: string | null }) {
   const { state, offline, send } = useTio<GameState>("bons", 600);
 
-  const joined = state?.players.map((p) => p.joined) ?? [];
   const router = useRouter();
   const [starting, setStarting] = useState(false);
 
@@ -45,7 +44,7 @@ export default function Welcome({ lanHost }: { lanHost: string | null }) {
             </div>
           </div>
           <QrCodes lanHost={lanHost} />
-          <BottomBar points={NO_POINTS} here={joined}>
+          <BottomBar points={NO_POINTS} here={state.here}>
             <BarButton main disabled={starting} onClick={start}>
               {starting ? "Comencem..." : "Comença"}
             </BarButton>

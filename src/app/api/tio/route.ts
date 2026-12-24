@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { hgetall, hincrby, hset, hsetnx, isKvAvailable } from "@/lib/proto/kv";
+import { hdel, hgetall, hincrby, hset, hsetnx, isKvAvailable } from "@/lib/proto/kv";
 import {
-  CURRENT_FIELD, CURRENT_GAMES, HASH, fieldFor, parseAction, readState,
-  type Action, type CurrentGame,
+  CURRENT_FIELD, CURRENT_GAMES, HASH, PLAYERS, fieldFor, hereNow, parseAction, readState, seenField, stackOf,
+  type Action, type CurrentGame, type MinigameResult,
 } from "@/lib/tio/game";
 import {
   batchFields, dolentsField, dolentsResult, parseDolents, readDolents, type DolentsAction,
@@ -28,21 +28,51 @@ const fail = (error: string, status: number) =>
 
 const isEnigma = (game: CurrentGame): game is EnigmaId => game === "enigma" || game === "enigma2";
 
-/** One game's state, plus what every screen needs: the game on the TV. */
+/** Everyone's points this evening: the finished games, and the one on screen as it goes. */
+function totalsOf(raw: Raw, game: CurrentGame) {
+  const now = Date.now();
+  const rounds = roundsOf(raw);
+  const { bons } = rounds;
+  const live: Record<CurrentGame, number[]> = {
+    bons: bons.players.map((player) => stackOf(player) * bons.perTorro),
+    dolents: rounds.dolents.points,
+    enigma: rounds.enigma.points,
+    taberna: rounds.taberna.points,
+    nordoest: rounds.nordoest.points,
+    enigma2: rounds.enigma2.points,
+  };
+  const finished: Record<CurrentGame, MinigameResult[]> = {
+    bons: bons.games,
+    dolents: dolentsResult(raw),
+    enigma: enigmaResult(raw, now, "enigma"),
+    taberna: tabernaResult(raw, now),
+    nordoest: nordoestResult(raw, now),
+    enigma2: enigmaResult(raw, now, "enigma2"),
+  };
+  return PLAYERS.map((_, i) =>
+    CURRENT_GAMES.reduce((sum, id) => {
+      const playing = id === game && rounds[id].phase !== "lobby";
+      return sum + (playing ? live[id][i] : (finished[id][0]?.scores[i].points ?? 0));
+    }, 0),
+  );
+}
+
+/** One game's state, plus what every screen needs: the game on the TV, who is connected and the totals. */
 function answer(raw: Raw, game: CurrentGame) {
   const current = CURRENT_GAMES[Number(raw[CURRENT_FIELD]) || 0] ?? "bons";
   const now = Date.now();
+  const shared = { current, here: hereNow(raw, now), totals: totalsOf(raw, game) };
   if (game === "taberna") {
-    return NextResponse.json({ ...readTaberna(raw, now), current }, { headers: NO_STORE });
+    return NextResponse.json({ ...readTaberna(raw, now), ...shared }, { headers: NO_STORE });
   }
   if (game === "dolents") {
-    return NextResponse.json({ ...readDolents(raw), current }, { headers: NO_STORE });
+    return NextResponse.json({ ...readDolents(raw), ...shared }, { headers: NO_STORE });
   }
   if (isEnigma(game)) {
-    return NextResponse.json({ ...readEnigma(raw, now, game), current }, { headers: NO_STORE });
+    return NextResponse.json({ ...readEnigma(raw, now, game), ...shared }, { headers: NO_STORE });
   }
   if (game === "nordoest") {
-    return NextResponse.json({ ...readNordoest(raw, now), current }, { headers: NO_STORE });
+    return NextResponse.json({ ...readNordoest(raw, now), ...shared }, { headers: NO_STORE });
   }
   const state = readState(raw);
   // In the order they are played.
@@ -54,7 +84,7 @@ function answer(raw: Raw, game: CurrentGame) {
     ...nordoestResult(raw, now),
     ...enigmaResult(raw, now, "enigma2"),
   ];
-  return NextResponse.json({ ...state, games, current }, { headers: NO_STORE });
+  return NextResponse.json({ ...state, games, ...shared }, { headers: NO_STORE });
 }
 
 async function add(raw: Raw, field: string, by = 1) {
@@ -161,7 +191,7 @@ async function playNordoest(raw: Raw, action: NordoestAction) {
   }
 }
 
-/** Every game's round: where it is stored, where it stands and how to end it. */
+/** Every game's round: where it is stored, where it stands, and its fields. `end` is the one that ends it. */
 function roundsOf(raw: Raw) {
   const now = Date.now();
   const bons = readState(raw);
@@ -171,12 +201,12 @@ function roundsOf(raw: Raw) {
   const enigma = readEnigma(raw, now, "enigma");
   const enigma2 = readEnigma(raw, now, "enigma2");
   return {
-    bons: { ...bons, prefix: "", end: fieldFor(bons.round, "done") },
-    dolents: { ...dolents, prefix: "d:", end: dolentsField(dolents.round, "done") },
-    taberna: { ...taberna, prefix: "t:", end: tabernaField(taberna.round, "end") },
-    nordoest: { ...nordoest, prefix: "n:", end: nordoestField(nordoest.round, "end") },
-    enigma: { ...enigma, prefix: "e:", end: enigmaField("enigma", enigma.round, "done") },
-    enigma2: { ...enigma2, prefix: "f:", end: enigmaField("enigma2", enigma2.round, "done") },
+    bons: { ...bons, prefix: "", end: "done", field: (name: string) => fieldFor(bons.round, name) },
+    dolents: { ...dolents, prefix: "d:", end: "done", field: (name: string) => dolentsField(dolents.round, name) },
+    taberna: { ...taberna, prefix: "t:", end: "end", field: (name: string) => tabernaField(taberna.round, name) },
+    nordoest: { ...nordoest, prefix: "n:", end: "end", field: (name: string) => nordoestField(nordoest.round, name) },
+    enigma: { ...enigma, prefix: "e:", end: "done", field: (name: string) => enigmaField("enigma", enigma.round, name) },
+    enigma2: { ...enigma2, prefix: "f:", end: "done", field: (name: string) => enigmaField("enigma2", enigma2.round, name) },
   };
 }
 
@@ -197,6 +227,20 @@ async function startEvening(raw: Raw) {
       const from = phase === "lobby" ? round : Number(raw[`${prefix}round`]);
       if (!(await hset(HASH, `${prefix}from`, from))) throw new Error("write failed");
       raw[`${prefix}from`] = String(from);
+    }),
+  );
+}
+
+/** A game about to start forgets whoever has left, so nobody waits for them. */
+async function forgetGone(raw: Raw, game: CurrentGame, from: unknown) {
+  const { round, phase, field } = roundsOf(raw)[game];
+  const here = hereNow(raw, Date.now());
+  if (from !== round || phase !== "lobby" || !here.some(Boolean)) return;
+  const gone = here.flatMap((is, i) => (is ? [] : [field(`join${i + 1}`)])).filter((name) => raw[name]);
+  await Promise.all(
+    gone.map(async (name) => {
+      if (!(await hdel(HASH, name))) throw new Error("write failed");
+      delete raw[name];
     }),
   );
 }
@@ -238,6 +282,12 @@ export async function POST(req: Request) {
   if (!isKvAvailable()) return fail("unavailable", 503);
 
   const body = await req.json().catch(() => null);
+  // A phone saying it is still there, or that its page is closing.
+  if (body?.type === "here" || body?.type === "bye") {
+    if (!PLAYERS[body.player - 1]) return fail("bad player", 400);
+    const saved = await hset(HASH, seenField(body.player), body.type === "here" ? Date.now() : 0).catch(() => false);
+    return saved ? NextResponse.json({ ok: true }, { headers: NO_STORE }) : fail("unavailable", 503);
+  }
   const game = toGame(body?.game);
   // The TV says which game it is showing.
   const welcome = body?.type === "welcome";
@@ -263,9 +313,10 @@ export async function POST(req: Request) {
     if (welcome) await clearFinished(raw);
     if (evening) await startEvening(raw);
     if (finish) {
-      const { round, phase, end } = roundsOf(raw)[game];
-      if (body.round === round && phase !== "done") await stamp(raw, end, Date.now());
+      const { round, phase, end, field } = roundsOf(raw)[game];
+      if (body.round === round && phase !== "done") await stamp(raw, field(end), Date.now());
     }
+    if (body?.type === "start") await forgetGone(raw, game, body.round);
     if (taberna) await playTaberna(raw, taberna);
     if (dolents) await playDolents(raw, dolents);
     if (enigma && isEnigma(game)) await playEnigma(raw, enigma, game);

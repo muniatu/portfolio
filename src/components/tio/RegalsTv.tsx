@@ -124,7 +124,8 @@ export default function RegalsTv() {
           tutorial="regals"
           title="Regals i carbó"
           text="Quedeu-vos els regals i tireu el carbó als altres. De pressa, i compte amb el paper!"
-          joined={state.players.map((p) => p.joined)}
+          totals={state.totals}
+          here={state.here}
           back="/canco"
           onStart={() => press("start")}
         />
@@ -135,7 +136,7 @@ export default function RegalsTv() {
           <Verses words={WORDS} letters={letters} className="text-[min(3.2vw,7vh)]" />
           <Tio happy={phase === "done"} className="mx-auto h-[20vh]" />
           <Cards key={state.round} state={state} />
-          <BottomBar points={state.points} here={state.players.map((p) => p.joined)}>
+          <BottomBar points={state.totals} here={state.here}>
             <BarButton onClick={() => press("reset")}>{phase === "done" ? "Torna a jugar" : "Torna a començar"}</BarButton>
             {phase === "done" && <BarButton main href={`/tio/${ROOM}/enigma`}>Següent</BarButton>}
           </BottomBar>
