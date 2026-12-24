@@ -46,6 +46,26 @@ function drawArengada(ctx: CanvasRenderingContext2D, r: number) {
   ctx.fill();
 }
 
+/** A torró with a fish inside: the tail sticks out, and an eye looks at you. */
+function drawDisguised(ctx: CanvasRenderingContext2D, r: number) {
+  ctx.fillStyle = "#7fa3b8";
+  ctx.beginPath();
+  ctx.moveTo(r * 0.9, 0);
+  ctx.lineTo(r * 1.34, -r * 0.36);
+  ctx.lineTo(r * 1.34, r * 0.36);
+  ctx.closePath();
+  ctx.fill();
+  drawTorro(ctx, r);
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(-r * 0.66, r * 0.26, r * 0.15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#12222b";
+  ctx.beginPath();
+  ctx.arc(-r * 0.66, r * 0.26, r * 0.08, 0, Math.PI * 2);
+  ctx.fill();
+}
+
 /** Torrons and arengades fall; every tap on one is reported. Runs on the phone alone. */
 export default function FallingField({
   perTorro,
@@ -110,7 +130,9 @@ export default function FallingField({
         ctx.rotate(piece.tilt);
         // Turning over: narrows to an edge, then opens as an arengada.
         ctx.scale(Math.max(0.06, Math.abs(Math.cos(piece.turn * Math.PI))), 1);
-        (piece.kind === "torro" ? drawTorro : drawArengada)(ctx, radius);
+        if (piece.disguised) drawDisguised(ctx, radius);
+        else if (piece.kind === "torro") drawTorro(ctx, radius);
+        else drawArengada(ctx, radius);
         ctx.restore();
       }
       pieces = pieces.filter((piece) => piece.y < height + radius * 1.5);
