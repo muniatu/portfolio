@@ -28,7 +28,7 @@ test("the quicker the stick, the sooner home, and left alone he never arrives", 
   for (const seed of [7, 99, 1234]) {
     const [quick, normal, slow] = [350, 700, 1300].map((ms) => play(ms, seed));
     assert.ok(quick.time < normal.time && normal.time < slow.time, JSON.stringify([quick, normal, slow]));
-    assert.ok(quick.time > 26_000 && normal.time < 50_000 && slow.time < RACE_MS, JSON.stringify([quick, normal, slow]));
+    assert.ok(quick.time > 39_000 && normal.time < 65_000 && slow.time < RACE_MS, JSON.stringify([quick, normal, slow]));
     assert.equal(quick.off, 0);
     assert.ok(slow.off > 0);
     assert.ok(play(Infinity, seed).progress < 15);

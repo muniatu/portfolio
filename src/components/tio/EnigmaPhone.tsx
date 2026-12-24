@@ -70,19 +70,22 @@ export default function EnigmaPhone({
 
   return (
     <PhoneFrame player={player} points={points} offline={offline}>
-      <div className={`flex min-h-0 flex-1 flex-col justify-between gap-3 px-4 py-5 transition-colors ${mine ? "bg-[#1f5a48]" : ""}`}>
-        <div className="flex flex-col gap-4 text-center">
-          <p className="text-3xl leading-tight">
-            {mine ? "Et toca! Tria una lletra" : turn ? `Tria ${PLAYERS[turn - 1].name}. Ajudeu!` : "Un moment..."}
-          </p>
+      <div className={`flex min-h-0 flex-1 flex-col justify-between gap-3 px-4 pb-4 pt-3 transition-colors ${mine ? "bg-[#1f5a48]" : ""}`}>
+        {/* Three groups that share whatever height the letters leave. */}
+        <div className="flex min-h-0 flex-1 flex-col justify-evenly text-center">
+          <div>
+            <p className="text-3xl leading-tight">
+              {mine ? "Et toca! Tria una lletra" : turn ? `Tria ${PLAYERS[turn - 1].name}. Ajudeu!` : "Un moment..."}
+            </p>
+            <p role="status" className="min-h-7 text-lg">
+              {last &&
+                (last.hits
+                  ? `${PLAYERS[last.player - 1].name}: la ${last.letter} hi és!`
+                  : `${PLAYERS[last.player - 1].name}: la ${last.letter} no hi és`)}
+            </p>
+          </div>
           <HangmanWords id={id} state={state} className="text-[1.7rem]" />
-          <Lives lives={state.lives} total={LIVES} className="h-4 w-8" />
-          <p role="status" className="min-h-7 text-lg">
-            {last &&
-              (last.hits
-                ? `${PLAYERS[last.player - 1].name}: la ${last.letter} hi és!`
-                : `${PLAYERS[last.player - 1].name}: la ${last.letter} no hi és`)}
-          </p>
+          <Lives lives={state.lives} total={LIVES} className="h-8 w-auto" />
         </div>
         <div className="grid grid-cols-6 gap-1.5">
           {[...ALPHABET].map((letter) => {
@@ -99,7 +102,7 @@ export default function EnigmaPhone({
                   navigator.vibrate?.(20);
                   send({ type: "guess", round, player, letter });
                 }}
-                className={`h-14 touch-manipulation rounded-lg text-2xl active:scale-95 ${
+                className={`h-13 touch-manipulation rounded-lg text-2xl active:scale-95 ${
                   right
                     ? "bg-[#ffc53d] text-[#231108]"
                     : tried

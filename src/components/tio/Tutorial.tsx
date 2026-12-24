@@ -102,7 +102,9 @@ function Enigma({ beat }: { beat: number }) {
         </g>
       ))}
       {[0, 1, 2, 3, 4, 5].map((i) => (
-        <rect key={i} x={106 + i * 33} y="94" width="24" height="13" rx="3" fill="#f6dfb0" style={{ opacity: i === 5 && beat >= 2 ? 0.2 : 1, transition: "opacity 300ms" }} />
+        <g key={i} style={{ opacity: i === 5 && beat >= 2 ? 0.2 : 1, transition: "opacity 300ms" }}>
+          <Tio x={103 + i * 33} y={86} width={30} height={22} happy={false} />
+        </g>
       ))}
       {PLAYERS.map(({ name, color }, i) => (
         <g key={name} style={{ opacity: i === turn ? 1 : 0.45, transition: "opacity 300ms" }}>
@@ -174,7 +176,7 @@ function Cami({ beat }: { beat: number }) {
 const TUTORIALS = {
   canco: { Art: Canco, says: [...Array(3).fill("Toca els torrons!"), ...Array(2).fill("Deixa passar les arengades")] },
   regals: { Art: Regals, says: [...Array(2).fill("Un regal? Me'l quedo!"), ...Array(4).fill("Carbó? Tira'l a algú, de pressa!")] },
-  enigma: { Art: Enigma, says: ["Una lletra cadascú, per torns", "Una lletra cadascú, per torns", "Si no hi és, perdeu un torró", "Ajudeu-vos entre tots!"] },
+  enigma: { Art: Enigma, says: ["Una lletra cadascú, per torns", "Una lletra cadascú, per torns", "Si no hi és, perdeu un Tió", "Ajudeu-vos entre tots!"] },
   apat: { Art: Apat, says: [...Array(3).fill("Llegeix la pista i escriu el plat"), ...Array(3).fill("Compte, sobren lletres!")] },
   cami: { Art: Cami, says: ["El Tió s'escapa del camí...", "El Tió s'escapa del camí...", "Pica'l al cap i hi tornarà!", "Pica'l al cap i hi tornarà!", "El primer a casa guanya!", "El primer a casa guanya!"] },
 };

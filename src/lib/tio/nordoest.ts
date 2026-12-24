@@ -13,7 +13,7 @@ export const NORDOEST_WORD = "NORDOEST";
 
 export const READY_MS = 4_000;
 /** Whoever is not home by then stays in the woods. */
-export const RACE_MS = 75_000;
+export const RACE_MS = 110_000;
 /** In the order they get home. */
 export const HOME_POINTS = [200, 150, 120, 100];
 /** For almost getting there, always less than being the last one home. */
@@ -24,7 +24,7 @@ const PLAYERS = [1, 2, 3, 4];
 /* ---------- The Tió on one phone ---------- */
 
 /** From the start to the house, never leaving the middle of the path. */
-const RUN_MS = 27_000;
+const RUN_MS = 40_000;
 const STUN_MS = 900;
 const BACK_MS = 200;
 /** How far out he can wander; 1 is the edge of the path. */
@@ -61,8 +61,8 @@ export function run(tio: Runner, ms: number, random: () => number = Math.random)
 
   const next = { ...tio, age: tio.age + ms };
   if (next.veer) {
-    // Restless from the start, and frantic near home.
-    const toEdge = (850 - 3 * next.progress) / next.dash;
+    // Time to learn at the start, and frantic near home.
+    const toEdge = (1_050 - 5 * next.progress) / next.dash;
     next.x = Math.max(-FAR, Math.min(FAR, next.x + (next.veer * ms) / toEdge));
   } else {
     next.x = Math.sign(next.x) * Math.max(0, Math.abs(next.x) - ms / BACK_MS);
