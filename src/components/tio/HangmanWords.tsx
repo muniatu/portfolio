@@ -1,4 +1,5 @@
 import { PUZZLES, type EnigmaId, type EnigmaState } from "@/lib/tio/enigma";
+import Tio from "./Tio";
 
 /** The blanks. Letters nobody found show in white once it is over. */
 export default function HangmanWords({
@@ -31,14 +32,15 @@ export default function HangmanWords({
   );
 }
 
-/** One torró per life; the Tió eats one for every wrong letter. */
+/** One little Tió per life; one of them fades for every wrong letter. */
 export function Lives({ lives, total, className }: { lives: number; total: number; className: string }) {
   return (
     <div className="flex justify-center gap-[0.6em]" role="img" aria-label={`${lives} vides`}>
       {Array.from({ length: total }, (_, i) => (
-        <span
+        <Tio
           key={i}
-          className={`rounded-[3px] border-2 border-[#b9843f] transition-[opacity,transform] duration-500 ${className} ${i < lives ? "bg-[#f6dfb0]" : "scale-75 opacity-25"}`}
+          happy={false}
+          className={`transition-[opacity,scale,filter] duration-500 ${className} ${i < lives ? "" : "scale-75 opacity-25 grayscale"}`}
         />
       ))}
     </div>

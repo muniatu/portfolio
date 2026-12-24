@@ -9,7 +9,7 @@ const FEET = 270;
 /** Half the path, which is 1 for the rules. */
 const HALF = 36;
 /** How long the walk home is. */
-const LENGTH = 2600;
+const LENGTH = 3850;
 
 /** The middle of the path at a distance from the start. The bends grow towards the house. */
 const middle = (far: number) => {

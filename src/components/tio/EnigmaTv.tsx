@@ -46,7 +46,7 @@ export default function EnigmaTv({ id }: { id: EnigmaId }) {
   const done = phase === "done";
   let line = ENIGMA_QUESTION;
   if (done && state?.solved) line = "L'heu trobada!";
-  else if (done) line = state?.lives === 0 ? "Us heu quedat sense torrons!" : "Era això!";
+  else if (done) line = state?.lives === 0 ? "Us heu quedat sense Tions!" : "Era això!";
   else if (last) {
     const { name } = PLAYERS[last.player - 1];
     line = last.hits ? `${name}: la ${last.letter} hi és!` : `${name}: la ${last.letter} no hi és`;
@@ -78,7 +78,7 @@ export default function EnigmaTv({ id }: { id: EnigmaId }) {
             </div>
           </div>
           <HangmanWords id={id} state={state} className="text-[min(6.6vw,13vh)]" />
-          <Lives lives={state.lives} total={LIVES} className="h-[3.4vh] w-[5vw]" />
+          <Lives lives={state.lives} total={LIVES} className="h-[7vh] w-auto" />
           <BottomBar
             points={state.points}
             here={state.joined}
