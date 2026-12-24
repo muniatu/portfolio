@@ -5,6 +5,7 @@ import QR from "@/components/talk/QR";
 import {
   PLAYERS, POINTS_PER_CATCH, ROOM, SONG_WORDS, lettersOf, stackOf, type GameState,
 } from "@/lib/tio/game";
+import Snow from "./Snow";
 import Tio from "./Tio";
 import { useTio } from "./use-tio";
 
@@ -133,7 +134,8 @@ export default function TvScreen({ lanHost }: { lanHost: string | null }) {
   }
 
   return (
-    <div className="relative flex h-[100svh] flex-col overflow-hidden px-[4vw] py-[3vh]">
+    <div className="relative isolate flex h-[100svh] flex-col overflow-hidden px-[4vw] py-[3vh]">
+      <Snow />
       {!state && !offline && <p className="m-auto text-4xl">Connectant...</p>}
 
       {state && phase === "lobby" && (

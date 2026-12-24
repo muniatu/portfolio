@@ -10,10 +10,10 @@ export const ROOM = "nadal-k7m2xq";
 
 /** Change the names here. The order matches the QR codes, 1 to 4. */
 export const PLAYERS = [
-  { name: "Jugador 1", color: "#ff6b5e" },
-  { name: "Jugador 2", color: "#ffc53d" },
-  { name: "Jugador 3", color: "#5ccf8a" },
-  { name: "Jugador 4", color: "#6db7ff" },
+  { name: "MONTSE", color: "#ff6b5e" },
+  { name: "PERE", color: "#ffc53d" },
+  { name: "CRISTINA", color: "#5ccf8a" },
+  { name: "DAVID", color: "#6db7ff" },
 ] as const;
 
 export const SONG = [
