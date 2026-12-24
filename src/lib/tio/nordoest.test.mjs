@@ -28,22 +28,32 @@ test("the quicker the stick, the sooner home, and left alone he never arrives", 
   for (const seed of [7, 99, 1234]) {
     const [quick, normal, slow] = [350, 700, 1300].map((ms) => play(ms, seed));
     assert.ok(quick.time < normal.time && normal.time < slow.time, JSON.stringify([quick, normal, slow]));
-    assert.ok(quick.time > 39_000 && normal.time < 65_000 && slow.time < RACE_MS, JSON.stringify([quick, normal, slow]));
-    assert.equal(quick.off, 0);
-    assert.ok(slow.off > 0);
+    assert.ok(quick.time > 39_000 && normal.time < 65_000, JSON.stringify([quick, normal, slow]));
+    assert.ok(quick.off < 1_000);
+    // Slow is not always home in time, but never far from it.
+    assert.ok(slow.progress > 70);
     assert.ok(play(Infinity, seed).progress < 15);
   }
 });
 
-test("off the path he gets nowhere, and a tap brings him back", () => {
+test("off the path he loses ground, and a tap brings him back", () => {
   const lost = { ...newRunner(40), x: 1.5, veer: 1 };
-  assert.equal(run(lost, 100).progress, 40);
+  assert.ok(run(lost, 100).progress < 40);
+  assert.equal(run({ ...lost, progress: 0 }, 100).progress, 0);
   const { tio, how } = hit(lost, 1);
   assert.equal(how, "back");
   let back = tio;
   for (let i = 0; i < 26; i++) back = run(back, 16);
   assert.equal(back.x, 0);
   assert.ok(back.progress > 40);
+});
+
+test("a feint: he starts one way and bolts the other", () => {
+  let tio = { ...newRunner(50), x: 0.3, veer: 1, feint: 0.4 };
+  for (let i = 0; i < 20 && tio.veer === 1; i++) tio = run(tio, 16);
+  assert.equal(tio.veer, -1);
+  assert.equal(hit(tio, 1).how, "wrong");
+  assert.equal(hit(tio, -1).how, "back");
 });
 
 test("from behind he runs even further off", () => {

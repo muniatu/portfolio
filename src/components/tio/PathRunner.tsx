@@ -5,8 +5,8 @@ import { hit, isOff, newRunner, run, type Runner } from "@/lib/tio/nordoest";
 import Forest, { tioAt } from "./Forest";
 import { playSound } from "./phone-sounds";
 
-/** Generous: a fingertip is wide and he does not stand still. */
-const REACH = 85;
+/** On him, or just beside him: a fingertip is wide. */
+const REACH = 60;
 
 function words(tio: Runner) {
   if (tio.progress >= 100) return "Ja és a casa!";
