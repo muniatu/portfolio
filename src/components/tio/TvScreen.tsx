@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import Link from "next/link";
 import {
   PLAYERS, ROOM, SONG_WORDS, lettersOf, stackOf, type GameState,
 } from "@/lib/tio/game";
-import { BUTTON, QUIET_BUTTON } from "./buttons";
+import BottomBar, { BarButton } from "./BottomBar";
 import Lobby from "./Lobby";
 import Tio from "./Tio";
 import TvFrame from "./TvFrame";
@@ -32,7 +31,6 @@ function Stacks({ state }: { state: GameState }) {
           </div>
           <div className="mt-[0.8vh] w-full rounded-md px-2 py-[0.6vh] text-center text-[min(1.7vw,3vh)] leading-tight" style={{ background: color, color: "#231108" }}>
             <span className="block truncate">{name}</span>
-            <span className="tabular-nums">{counts[i] * state.perTorro}</span>
           </div>
         </div>
       ))}
@@ -75,6 +73,7 @@ export default function TvScreen() {
           title="Caga Tió!"
           text="Toqueu els torrons i deixeu passar les arengades. Entre tots, acabeu la cançó."
           joined={state.players.map((p) => p.joined)}
+          back=""
           onStart={() => press("start")}
         />
       )}
@@ -83,20 +82,13 @@ export default function TvScreen() {
         <>
           <Verses words={SONG_WORDS} letters={letters} className="text-[min(4.1vw,5.6vh)]" />
           <div className="mt-[2vh] grid min-h-0 flex-1 grid-cols-[1fr_2.4fr] grid-rows-[minmax(0,1fr)] gap-[4vw]">
-            {/* The Tió gives way, so the buttons are always on screen. */}
-            <div className="flex min-h-0 flex-col items-center justify-end gap-[1.6vh] *:shrink-0">
-              <Tio happy={phase === "done"} className="max-h-[28vh] min-h-0 w-full flex-1 shrink!" />
-              {phase === "done" && (
-                <Link href={`/tio/${ROOM}/regals`} className={BUTTON}>
-                  Següent joc
-                </Link>
-              )}
-              <button type="button" className={QUIET_BUTTON} onClick={() => press("reset")}>
-                {phase === "done" ? "Torna a jugar" : "Torna a començar"}
-              </button>
-            </div>
+            <Tio happy={phase === "done"} className="h-full max-h-[34vh] min-h-0 w-full self-end" />
             <Stacks state={state} />
           </div>
+          <BottomBar points={state.players.map((p) => stackOf(p) * state.perTorro)} here={state.players.map((p) => p.joined)}>
+            <BarButton onClick={() => press("reset")}>{phase === "done" ? "Torna a jugar" : "Torna a començar"}</BarButton>
+            {phase === "done" && <BarButton main href={`/tio/${ROOM}/regals`}>Següent</BarButton>}
+          </BottomBar>
         </>
       )}
     </TvFrame>

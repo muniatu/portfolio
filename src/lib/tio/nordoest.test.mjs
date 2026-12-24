@@ -19,7 +19,7 @@ function play(react, seed = 7) {
     tio = run(tio, 16, random);
     veering = tio.veer ? veering + 16 : 0;
     if (isOff(tio)) off += 16;
-    if (veering >= react) tio = hit(tio, random).tio;
+    if (veering >= react) tio = hit(tio, tio.veer, random).tio;
   }
   return { time, off, progress: tio.progress };
 }
@@ -38,7 +38,7 @@ test("the quicker the stick, the sooner home, and left alone he never arrives", 
 test("off the path he gets nowhere, and a tap brings him back", () => {
   const lost = { ...newRunner(40), x: 1.5, veer: 1 };
   assert.equal(run(lost, 100).progress, 40);
-  const { tio, how } = hit(lost);
+  const { tio, how } = hit(lost, 1);
   assert.equal(how, "back");
   let back = tio;
   for (let i = 0; i < 26; i++) back = run(back, 16);
@@ -46,12 +46,21 @@ test("off the path he gets nowhere, and a tap brings him back", () => {
   assert.ok(back.progress > 40);
 });
 
+test("from behind he runs even further off", () => {
+  for (const veer of [-1, 1]) {
+    const { tio, how } = hit({ ...newRunner(10), x: 0.6 * veer, veer }, -veer);
+    assert.equal(how, "wrong");
+    assert.ok(isOff(tio) && tio.veer === veer);
+    assert.equal(hit(tio, veer).how, "back");
+  }
+});
+
 test("a tap he did not deserve stops him; a double tap does no harm", () => {
-  const { tio, how } = hit(newRunner(10));
+  const { tio, how } = hit(newRunner(10), 1);
   assert.equal(how, "fright");
   assert.equal(run(tio, 500).progress, 10);
-  assert.equal(hit(tio).how, "none");
-  assert.equal(hit(hit({ ...newRunner(10), x: 0.6, veer: 1 }).tio).how, "none");
+  assert.equal(hit(tio, 1).how, "none");
+  assert.equal(hit(hit({ ...newRunner(10), x: 0.6, veer: 1 }, 1).tio, 1).how, "none");
 });
 
 test("the race: ready, running, and over when everyone is home", () => {

@@ -11,15 +11,15 @@ const REACH = 85;
 function words(tio: Runner) {
   if (tio.progress >= 100) return "Ja és a casa!";
   if (tio.stun > 0) return "Ai! Si anava bé!";
-  if (isOff(tio)) return "Fora del camí! Pica'l!";
-  if (tio.veer) return "Ep, que s'escapa!";
+  if (isOff(tio)) return "Fora del camí! Al cap!";
+  if (tio.veer) return "Pica'l al cap!";
   return "Molt bé, endavant!";
 }
 
 /** One person's Tió. It tells how far he is through `onMove`. */
 export default function PathRunner({ from, onMove }: { from: number; onMove: (progress: number) => void }) {
   const [tio, setTio] = useState(() => newRunner(from));
-  const [stick, setStick] = useState<{ x: number; y: number; id: number } | null>(null);
+  const [stick, setStick] = useState<{ x: number; y: number; id: number; wrong: boolean } | null>(null);
   const now = useRef(tio);
   const tell = useRef(onMove);
 
@@ -46,7 +46,7 @@ export default function PathRunner({ from, onMove }: { from: number; onMove: (pr
 
   useEffect(() => {
     if (!stick) return;
-    const timer = setTimeout(() => setStick(null), 260);
+    const timer = setTimeout(() => setStick(null), stick.wrong ? 600 : 260);
     return () => clearTimeout(timer);
   }, [stick]);
 
@@ -54,10 +54,12 @@ export default function PathRunner({ from, onMove }: { from: number; onMove: (pr
     const matrix = event.currentTarget.querySelector("svg")?.getScreenCTM();
     if (!matrix) return;
     const { x, y } = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
-    setStick({ x, y, id: event.timeStamp });
     const [tioX, tioY] = tioAt(now.current);
-    if (Math.hypot(x - tioX, y - tioY) > REACH) return;
-    const { tio: next, how } = hit(now.current);
+    const near = Math.hypot(x - tioX, y - tioY) <= REACH;
+    const { tio: next, how } = near
+      ? hit(now.current, x < tioX ? -1 : 1)
+      : { tio: now.current, how: "none" as const };
+    setStick({ x, y, id: event.timeStamp, wrong: how === "wrong" });
     now.current = next;
     if (how === "none") return;
     playSound(how === "back" ? "pick" : "bad");
@@ -66,7 +68,7 @@ export default function PathRunner({ from, onMove }: { from: number; onMove: (pr
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <p className={`py-2 text-center text-2xl ${isOff(tio) ? "text-[#ffc53d]" : ""}`}>{words(tio)}</p>
+      <p className={`py-2 text-center text-2xl ${isOff(tio) ? "text-[#ffc53d]" : ""}`}>{stick?.wrong ? "Per darrere no!" : words(tio)}</p>
       <div className="min-h-0 flex-1 touch-none overflow-hidden bg-[#1f5a48]" data-woods onPointerDown={strike}>
         <Forest tio={tio} stick={stick} />
       </div>

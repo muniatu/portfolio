@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { PLAYERS, ROOM } from "@/lib/tio/game";
 import { NORDOEST_WORD, type NordoestState } from "@/lib/tio/nordoest";
-import { BUTTON, QUIET_BUTTON } from "./buttons";
+import BottomBar, { BarButton } from "./BottomBar";
 import { House } from "./Forest";
 import Lobby from "./Lobby";
 import Tio from "./Tio";
@@ -19,7 +18,6 @@ function Lane({ player, state }: { player: number; state: NordoestState }) {
   const { name, color } = PLAYERS[player - 1];
   const i = player - 1;
   const place = state.places[i];
-  const over = state.phase === "done";
 
   return (
     <div data-lane className={`flex min-h-0 flex-1 items-center gap-[1.4vw] ${state.joined[i] ? "" : "opacity-40"}`}>
@@ -37,9 +35,8 @@ function Lane({ player, state }: { player: number; state: NordoestState }) {
         </div>
       </div>
       <svg viewBox="-56 -46 112 100" className="h-[80%] w-[6vw] shrink-0" aria-hidden><House /></svg>
-      <p className="w-[11vw] shrink-0 text-center text-[min(2vw,3.7vh)] leading-tight text-[#ffc53d]">
-        {place && <span className="block text-[1.3em]">{PLACES[place - 1]}</span>}
-        {(place || over) && <span className="block tabular-nums">{state.points[i]} punts</span>}
+      <p className="w-[5vw] shrink-0 text-center text-[min(2.6vw,4.8vh)] leading-tight text-[#ffc53d]">
+        {place && PLACES[place - 1]}
       </p>
     </div>
   );
@@ -80,6 +77,7 @@ export default function NordoestTv() {
             title="El Tió s'ha perdut"
             text="El Tió està perdut al bosc i ha de trobar la seva casa. Porteu-l'hi amb el bastó. El primer que arriba guanya més punts!"
             joined={state.joined}
+            back="/apat"
             onStart={() => press("start")}
           />
         )}
@@ -115,13 +113,11 @@ export default function NordoestTv() {
             />
           </div>
         )}
-        <div className="flex items-center justify-center gap-[1.4vw]">
-          {done && <Link href={`/tio/${ROOM}/enigma2`} className={BUTTON}>Següent</Link>}
-          <button type="button" className={QUIET_BUTTON} onClick={() => press("reset")}>
-            {done ? "Torna a jugar" : "Torna a començar"}
-          </button>
-        </div>
       </div>
+      <BottomBar points={state.points} here={state.joined}>
+        <BarButton onClick={() => press("reset")}>{done ? "Torna a jugar" : "Torna a començar"}</BarButton>
+        {done && <BarButton main href={`/tio/${ROOM}/enigma2`}>Següent</BarButton>}
+      </BottomBar>
     </TvFrame>
   );
 }

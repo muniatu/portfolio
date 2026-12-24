@@ -1,12 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { ROOM } from "@/lib/tio/game";
 import { HIDDEN, HINT_MS, MENU, ORDER, type TabernaState } from "@/lib/tio/taberna";
-import { BUTTON, QUIET_BUTTON } from "./buttons";
+import BottomBar, { BarButton } from "./BottomBar";
 import Lobby from "./Lobby";
-import PlayerChips from "./PlayerChips";
 import Tio from "./Tio";
 import TvFrame from "./TvFrame";
 import { SCALE, useBells } from "./use-bells";
@@ -67,6 +65,7 @@ export default function TabernaTv() {
             title="L'àpat del Tió"
             text="Descobriu els set plats de la carta. Després, busqueu la paraula que amaguen."
             joined={state.joined}
+            back="/enigma"
             onStart={() => press("start")}
           />
         )}
@@ -75,6 +74,7 @@ export default function TabernaTv() {
   }
 
   const { step, left, limit } = state;
+  const answering = phase === "word" || phase === "hunt";
   const playing = phase === "word" || phase === "reveal";
   const shown = phase === "ready" ? 0 : phase === "word" ? step : step + 1;
   const hint = phase === "hunt" && limit - left >= HINT_MS;
@@ -113,17 +113,11 @@ export default function TabernaTv() {
               <>
                 <Tio happy className="h-[24vh]" />
                 <p className="text-[min(7vw,13vh)] leading-none text-[#ffc53d]">{HIDDEN}</p>
-                <div className="flex items-center gap-[1.4vw]">
-                  <Link href={`/tio/${ROOM}/cami`} className={BUTTON}>Següent joc</Link>
-                  <button type="button" className={QUIET_BUTTON} onClick={() => press("reset")}>
-                    Torna a jugar
-                  </button>
-                </div>
               </>
             )}
           </div>
 
-          {(phase === "word" || phase === "hunt") && (
+          {answering && (
             <div className="h-[1.6vh] overflow-hidden rounded-full bg-black/30">
               <div
                 key={step}
@@ -132,28 +126,19 @@ export default function TabernaTv() {
               />
             </div>
           )}
-          <PlayerChips
-            points={state.points}
-            solved={state.solved}
-            answering={phase === "word" || phase === "hunt"}
-          />
-          {phase !== "done" && (
-            <div className="flex justify-end gap-[1vw]">
-              <button type="button" className={QUIET_BUTTON} onClick={() => press("reset")}>
-                Torna a començar
-              </button>
-              <button
-                type="button"
-                className={QUIET_BUTTON}
-                disabled={phase !== "word" && phase !== "hunt"}
-                onClick={() => send({ type: "skip", round: state.round, step })}
-              >
-                Salta
-              </button>
-            </div>
-          )}
         </div>
       </div>
+      <BottomBar
+        points={state.points}
+        here={state.joined}
+      >
+        <BarButton onClick={() => press("reset")}>{phase === "done" ? "Torna a jugar" : "Torna a començar"}</BarButton>
+        {phase === "done" ? (
+          <BarButton main href={`/tio/${ROOM}/cami`}>Següent</BarButton>
+        ) : (
+          <BarButton disabled={!answering} onClick={() => send({ type: "skip", round: state.round, step })}>Salta</BarButton>
+        )}
+      </BottomBar>
     </TvFrame>
   );
 }

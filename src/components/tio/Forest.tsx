@@ -7,16 +7,19 @@ const WIDTH = 300;
 const HEIGHT = 400;
 const FEET = 270;
 /** Half the path, which is 1 for the rules. */
-const HALF = 46;
+const HALF = 36;
 /** How long the walk home is. */
 const LENGTH = 2600;
 
-/** The middle of the path, winding more or less, at a distance from the start. */
-const middle = (far: number) => WIDTH / 2 + 30 * Math.sin(far / 95) + 14 * Math.sin(far / 41);
+/** The middle of the path at a distance from the start. The bends grow towards the house. */
+const middle = (far: number) => {
+  const bend = 36 + 20 * Math.max(0, Math.min(1, far / LENGTH));
+  return WIDTH / 2 + bend * Math.sin(far / 70) + 8 * Math.sin(far / 37);
+};
 /** Where the Tió is on screen, for drawing him and for tapping him. */
 export function tioAt({ progress, x }: Runner): [number, number] {
   const walked = (progress / 100) * LENGTH;
-  return [Math.max(38, Math.min(WIDTH - 38, middle(walked) + x * HALF)), FEET];
+  return [Math.max(36, Math.min(WIDTH - 36, middle(walked) + x * HALF)), FEET];
 }
 
 /** The Tió's stick, held from below. */
@@ -48,7 +51,7 @@ const Tree = () => (
 );
 
 /** All the walk, drawn once: from well below the start to beyond the house. */
-const STEPS = Array.from({ length: Math.ceil((LENGTH + 1050) / 20) }, (_, i) => i * 20 - 1000);
+const STEPS = Array.from({ length: Math.ceil((LENGTH + 1050) / 10) }, (_, i) => i * 10 - 1000);
 const PATH = STEPS.map((far) => `${middle(far).toFixed(1)},${-far}`).join(" ");
 const TREES = Array.from({ length: Math.ceil((LENGTH + 2000) / 70) }, (_, n) => {
   const far = n * 70 - 1000;
@@ -83,10 +86,10 @@ export default function Forest({ tio, stick }: {
   const lean = still ? 0 : tio.veer * 12 + Math.sin(tio.age / 38) * 13 * wild;
 
   return (
-    <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="pointer-events-none h-full w-full overflow-visible" role="img" aria-label="El Tió al camí">
+    <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="pointer-events-none h-full w-full overflow-visible" role="img" aria-label="El Tió al camí" data-veer={tio.veer}>
       <g transform={`translate(0 ${FEET + walked})`}><Woods /></g>
       <g transform={`translate(${x} ${FEET + hop}) rotate(${lean}) scale(${-facing} 1)`}>
-        <Tio x={-46} y={-38} width={92} height={66} happy={tio.progress >= 100} />
+        <Tio x={-42} y={-35} width={84} height={61} happy={tio.progress >= 100} />
       </g>
       {tio.stun > 0 && <text x={x} y={FEET - 52} textAnchor="middle" fontSize="26" fill="#fff3dc">Ai!</text>}
       {stick && (

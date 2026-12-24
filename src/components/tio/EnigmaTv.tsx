@@ -1,24 +1,22 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef } from "react";
 import {
   ENIGMA_QUESTION, LIVES, PUZZLES, type EnigmaId, type EnigmaState,
 } from "@/lib/tio/enigma";
 import { PLAYERS, ROOM } from "@/lib/tio/game";
-import { BUTTON, QUIET_BUTTON } from "./buttons";
+import BottomBar, { BarButton } from "./BottomBar";
 import HangmanWords, { Lives } from "./HangmanWords";
 import Lobby from "./Lobby";
-import PlayerChips from "./PlayerChips";
 import Tio from "./Tio";
 import TvFrame from "./TvFrame";
 import { SCALE, useBells } from "./use-bells";
 import { useTio } from "./use-tio";
 
-/** Where each hangman leads. */
+/** Where each hangman comes from and leads to. */
 const NEXT = {
-  enigma: { path: "apat", label: "Següent joc" },
-  enigma2: { path: "final", label: "Resultats finals" },
+  enigma: { back: "/regals", path: "apat", label: "Següent" },
+  enigma2: { back: "/cami", path: "final", label: "Resultats" },
 };
 
 /** The title card and its hangman. */
@@ -63,6 +61,7 @@ export default function EnigmaTv({ id }: { id: EnigmaId }) {
           title={PUZZLES[id].title}
           text={`${ENIGMA_QUESTION} Endevineu-ho lletra a lletra, entre tots.`}
           joined={state.joined}
+          back={NEXT[id].back}
           onStart={() => {
             unlock();
             send({ type: "start", round: state.round });
@@ -80,31 +79,29 @@ export default function EnigmaTv({ id }: { id: EnigmaId }) {
           </div>
           <HangmanWords id={id} state={state} className="text-[min(6.6vw,13vh)]" />
           <Lives lives={state.lives} total={LIVES} className="h-[3.4vh] w-[5vw]" />
-          <div className="flex w-full flex-col items-center gap-[2vh]">
+          <BottomBar
+            points={state.points}
+            here={state.joined}
+            turn={state.turn}
+          >
             {done ? (
-              <div className="flex items-center gap-[1.4vw]">
-                <Link href={`/tio/${ROOM}/${NEXT[id].path}`} className={BUTTON}>{NEXT[id].label}</Link>
-                <button type="button" className={QUIET_BUTTON} onClick={() => send({ type: "reset", round: state.round })}>
-                  Torna a jugar
-                </button>
-              </div>
+              <>
+                <BarButton onClick={() => send({ type: "reset", round: state.round })}>Torna a jugar</BarButton>
+                <BarButton main href={`/tio/${ROOM}/${NEXT[id].path}`}>{NEXT[id].label}</BarButton>
+              </>
             ) : (
-              <div className="flex items-center gap-[1.4vw]">
-                <button
-                  type="button"
-                  className={QUIET_BUTTON}
+              <>
+                <BarButton onClick={() => send({ type: "reset", round: state.round })}>Torna a començar</BarButton>
+                <BarButton
                   disabled={state.turn === null}
                   onClick={() => send({ type: "pass", round: state.round, player: state.turn })}
                 >
                   Passa el torn
-                </button>
-                <button type="button" className={QUIET_BUTTON} onClick={() => send({ type: "skip", round: state.round })}>
-                  Mostra la resposta
-                </button>
-              </div>
+                </BarButton>
+                <BarButton onClick={() => send({ type: "skip", round: state.round })}>Mostra la resposta</BarButton>
+              </>
             )}
-            <PlayerChips points={state.points} turn={state.turn} />
-          </div>
+          </BottomBar>
         </div>
       )}
     </TvFrame>

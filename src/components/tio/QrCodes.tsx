@@ -14,7 +14,7 @@ function phoneOrigin(lanHost: string | null) {
 }
 
 /** Everyone's code. A phone keeps it for the whole evening. */
-export default function QrCodes({ lanHost, joined }: { lanHost: string | null; joined?: boolean[] }) {
+export default function QrCodes({ lanHost }: { lanHost: string | null }) {
   const origin = useSyncExternalStore(noSubscribe, () => phoneOrigin(lanHost), () => null);
   return (
     <div className="grid grid-cols-4 gap-[3vw]">
@@ -22,7 +22,6 @@ export default function QrCodes({ lanHost, joined }: { lanHost: string | null; j
         <div key={name} className="text-center">
           {origin && <QR origin={origin} path={`/tio/${ROOM}/${i + 1}`} size="min(17vw,34vh)" />}
           <p className="mt-[1.2vh] text-[min(2vw,3.6vh)]" style={{ color }}>{name}</p>
-          {joined && <p className="text-[min(1.5vw,2.8vh)]">{joined[i] ? "A punt!" : "Escaneja el codi"}</p>}
           {lanHost && origin && (
             <p className="font-sans text-[min(0.95vw,1.8vh)] opacity-75">
               {origin.replace(/^https?:\/\//, "")}/tio/{ROOM}/{i + 1}
