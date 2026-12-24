@@ -4,8 +4,9 @@ import { PLAYERS, ROOM } from "@/lib/tio/game";
 
 const GAMES = [
   { id: "canco", label: "Caga Tió", tv: "" },
-  { id: "apat", label: "L'àpat del Tió", tv: "/apat" },
   { id: "regals", label: "Regals i carbó", tv: "/regals" },
+  { id: "enigma", label: "Bons i dolents", tv: "/enigma" },
+  { id: "apat", label: "L'àpat del Tió", tv: "/apat" },
   { id: "final", label: "Resultats finals", tv: "/final" },
 ];
 

@@ -136,7 +136,7 @@ export default function RegalsTv({ lanHost }: { lanHost: string | null }) {
           <div className="flex items-center justify-center gap-[2.4vw]">
             <Tio happy={phase === "done"} className="h-[20vh]" />
             {phase === "done" && (
-              <Link href={`/tio/${ROOM}/final`} className={BUTTON}>Resultats finals</Link>
+              <Link href={`/tio/${ROOM}/enigma`} className={BUTTON}>Següent</Link>
             )}
             <button type="button" className={QUIET_BUTTON} onClick={() => press("reset")}>
               {phase === "done" ? "Torna a jugar" : "Torna als codis QR"}
