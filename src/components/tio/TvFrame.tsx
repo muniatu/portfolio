@@ -1,6 +1,9 @@
 import Snow from "./Snow";
 
-/** The TV's background, snow and connection notice. */
+/**
+ * The TV's background, snow and connection notice. Everything should fit;
+ * on an odd window size it scrolls, so no button is ever out of reach.
+ */
 export default function TvFrame({
   waiting,
   offline,
@@ -11,7 +14,7 @@ export default function TvFrame({
   children: React.ReactNode;
 }) {
   return (
-    <div className="relative isolate flex h-[100svh] flex-col overflow-hidden px-[4vw] py-[3vh]">
+    <div className="relative isolate flex h-[100svh] flex-col overflow-x-hidden overflow-y-auto px-[4vw] py-[3vh]">
       <Snow />
       {waiting && !offline && <p className="m-auto text-4xl">Connectant...</p>}
       {children}

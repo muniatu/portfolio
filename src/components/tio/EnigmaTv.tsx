@@ -8,6 +8,7 @@ import {
 import { PLAYERS, ROOM } from "@/lib/tio/game";
 import { BUTTON, QUIET_BUTTON } from "./buttons";
 import HangmanWords, { Lives } from "./HangmanWords";
+import Lobby from "./Lobby";
 import PlayerChips from "./PlayerChips";
 import Tio from "./Tio";
 import TvFrame from "./TvFrame";
@@ -20,25 +21,14 @@ const NEXT = {
   enigma2: { path: "final", label: "Resultats finals" },
 };
 
-/** The title card and its hangman. It starts by itself: everyone is already in. */
+/** The title card and its hangman. */
 export default function EnigmaTv({ id }: { id: EnigmaId }) {
   const { state, offline, send } = useTio<EnigmaState>(id, 600);
   const { unlock, bells } = useBells();
-  const started = useRef(-1);
   const heard = useRef<string | null>(null);
 
   // Brings the phones to this round.
-  useEffect(() => {
-    unlock();
-    send({ type: "show" });
-  }, [send, unlock]);
-
-  // And once they are coming, opens it.
-  useEffect(() => {
-    if (state?.phase !== "lobby" || state.current !== id || started.current === state.round) return;
-    started.current = state.round;
-    send({ type: "start", round: state.round });
-  }, [state, send, id]);
+  useEffect(() => send({ type: "show" }), [send]);
 
   const phase = state?.phase;
   const guesses = state?.guesses;
@@ -52,7 +42,7 @@ export default function EnigmaTv({ id }: { id: EnigmaId }) {
     heard.current = sound;
     if (before === null || before === sound) return;
     if (phase === "done") bells(...SCALE);
-    else if (count > 0) bells(...(hits ? SCALE.slice(0, hits + 1) : [150]));
+    else if (hits > 0) bells(...SCALE.slice(0, hits + 1));
   }, [phase, count, hits, bells]);
 
   const done = phase === "done";
@@ -66,7 +56,20 @@ export default function EnigmaTv({ id }: { id: EnigmaId }) {
 
   return (
     <TvFrame waiting={!state} offline={offline}>
-      {state && (
+      {state && phase === "lobby" && (
+        <Lobby
+          key={state.round}
+          tutorial="enigma"
+          title={PUZZLES[id].title}
+          text={`${ENIGMA_QUESTION} Endevineu-ho lletra a lletra, entre tots.`}
+          joined={state.joined}
+          onStart={() => {
+            unlock();
+            send({ type: "start", round: state.round });
+          }}
+        />
+      )}
+      {state && phase !== "lobby" && (
         <div className="flex min-h-0 flex-1 flex-col items-center justify-between gap-[2vh] text-center">
           <div className="flex items-center gap-[2.5vw]">
             <Tio happy={done && state.solved} className="h-[20vh]" />

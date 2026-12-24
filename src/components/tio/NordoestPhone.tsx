@@ -6,6 +6,7 @@ import {
   DIRECTIONS, NORDOEST_WORD, STEPS, cluesFor, pathFor, type NordoestAction, type NordoestState,
 } from "@/lib/tio/nordoest";
 import PhoneFrame, { PhoneMessage } from "./PhoneFrame";
+import { playSound } from "./phone-sounds";
 import StickPicker from "./StickPicker";
 import { useTio } from "./use-tio";
 
@@ -28,6 +29,15 @@ export default function NordoestPhone({
   useEffect(() => {
     if (state) onCurrent(state.current);
   }, [state, onCurrent]);
+
+  // How this person's own choice turned out. No choice is a miss too.
+  const outcome =
+    state?.phase === "reveal"
+      ? state.picks[player - 1] === pathFor(state.round)[state.step] ? "win" : "bad"
+      : null;
+  useEffect(() => {
+    if (outcome) playSound(outcome);
+  }, [outcome]);
 
   if (!state) {
     return (
@@ -58,6 +68,7 @@ export default function NordoestPhone({
             wrong={wrong}
             onPick={(direction) => {
               setSent({ key, direction });
+              playSound("pick");
               navigator.vibrate?.(20);
               send({ type: "pick", round, player, step, direction });
             }}

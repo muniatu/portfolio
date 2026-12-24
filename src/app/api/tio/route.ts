@@ -157,6 +157,23 @@ async function playNordoest(raw: Raw, action: NordoestAction) {
   else await mark(`s${action.step}p${action.player}`, packPick(now, action.direction));
 }
 
+/**
+ * Gives every finished game a new round, so the evening never opens on an
+ * old answer. Their scores still count until each game is played again.
+ */
+async function clearFinished(raw: Raw) {
+  const now = Date.now();
+  const rounds: [string, string][] = [
+    ["round", readState(raw).phase],
+    ["d:round", readDolents(raw).phase],
+    ["t:round", readTaberna(raw, now).phase],
+    ["n:round", readNordoest(raw, now).phase],
+    [roundField("enigma"), readEnigma(raw, now, "enigma").phase],
+    [roundField("enigma2"), readEnigma(raw, now, "enigma2").phase],
+  ];
+  await Promise.all(rounds.filter(([, phase]) => phase === "done").map(([field]) => add(raw, field)));
+}
+
 const toGame = (value: unknown): CurrentGame =>
   CURRENT_GAMES.find((game) => game === value) ?? "bons";
 
@@ -196,7 +213,8 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
   const game = toGame(body?.game);
   // The TV says which game it is showing.
-  const show = body?.type === "show";
+  const welcome = body?.type === "welcome";
+  const show = welcome || body?.type === "show";
   const taberna = !show && game === "taberna" ? parseTaberna(body) : null;
   const bons = !show && game === "bons" ? parseAction(body) : null;
   const dolents = !show && game === "dolents" ? parseDolents(body) : null;
@@ -211,6 +229,7 @@ export async function POST(req: Request) {
       if (!(await hset(HASH, CURRENT_FIELD, index))) throw new Error("write failed");
       raw[CURRENT_FIELD] = String(index);
     }
+    if (welcome) await clearFinished(raw);
     if (taberna) await playTaberna(raw, taberna);
     if (dolents) await playDolents(raw, dolents);
     if (enigma && isEnigma(game)) await playEnigma(raw, enigma, game);

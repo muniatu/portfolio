@@ -91,7 +91,7 @@ function Cards({ state }: { state: DolentsState }) {
   );
 }
 
-export default function RegalsTv({ lanHost }: { lanHost: string | null }) {
+export default function RegalsTv() {
   const { state, offline, send } = useTio<DolentsState>("dolents", 600);
   const { unlock, bells } = useBells();
   const heard = useRef<number | null>(null);
@@ -122,10 +122,10 @@ export default function RegalsTv({ lanHost }: { lanHost: string | null }) {
       {state && phase === "lobby" && (
         <Lobby
           key={state.round}
+          tutorial="regals"
           title="Regals i carbó"
           text="Quedeu-vos els regals i tireu el carbó als altres. De pressa, i compte amb el paper!"
           joined={state.players.map((p) => p.joined)}
-          lanHost={lanHost}
           onStart={() => press("start")}
         />
       )}
@@ -139,7 +139,7 @@ export default function RegalsTv({ lanHost }: { lanHost: string | null }) {
               <Link href={`/tio/${ROOM}/enigma`} className={BUTTON}>Següent</Link>
             )}
             <button type="button" className={QUIET_BUTTON} onClick={() => press("reset")}>
-              {phase === "done" ? "Torna a jugar" : "Torna als codis QR"}
+              {phase === "done" ? "Torna a jugar" : "Torna a començar"}
             </button>
           </div>
           <Cards key={state.round} state={state} />

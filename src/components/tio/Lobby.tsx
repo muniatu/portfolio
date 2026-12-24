@@ -1,58 +1,47 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
-import QR from "@/components/talk/QR";
-import { PLAYERS, ROOM } from "@/lib/tio/game";
+import { useState } from "react";
+import { PLAYERS } from "@/lib/tio/game";
 import { BUTTON } from "./buttons";
 import Tio from "./Tio";
+import Tutorial, { type TutorialId } from "./Tutorial";
 
-const noSubscribe = () => () => {};
-
-/** Where the phones go: this page's address, or the Wi-Fi one on localhost. */
-function phoneOrigin(lanHost: string | null) {
-  const { origin, hostname, port } = window.location;
-  const local = hostname === "localhost" || hostname === "127.0.0.1";
-  return local && lanHost ? `http://${lanHost}:${port}` : origin;
-}
-
-/** Before a game: what to do, who is in, and the start button. */
+/** Before a game: how it works, who is in, and the start button. */
 export default function Lobby({
   title,
   text,
+  tutorial,
   joined,
-  lanHost,
   onStart,
 }: {
   title: string;
   text: string;
+  tutorial: TutorialId;
   joined: boolean[];
-  lanHost: string | null;
   onStart: () => void;
 }) {
-  const origin = useSyncExternalStore(noSubscribe, () => phoneOrigin(lanHost), () => null);
   const [starting, setStarting] = useState(false);
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-between gap-[2vh]">
-      <div className="flex items-center gap-[3vw]">
-        <Tio happy={false} className="h-[26vh]" />
+    <div className="flex min-h-0 flex-1 flex-col items-center justify-between gap-[1.6vh]">
+      <div className="flex items-center gap-[2.4vw]">
+        <Tio happy={false} className="h-[18vh]" />
         <div>
-          <h1 className="text-[min(7vw,13vh)] leading-none">{title}</h1>
-          <p className="mt-[1.5vh] max-w-[24em] text-[min(2.2vw,4vh)] leading-snug">{text}</p>
+          <h1 className="text-[min(5.6vw,10vh)] leading-none">{title}</h1>
+          <p className="mt-[1.2vh] max-w-[26em] text-[min(2vw,3.6vh)] leading-snug">{text}</p>
         </div>
       </div>
-      <div className="grid grid-cols-4 gap-[3vw]">
+      <Tutorial id={tutorial} />
+      <div className="flex gap-[1vw] text-[min(1.6vw,2.9vh)] leading-tight">
         {PLAYERS.map(({ name, color }, i) => (
-          <div key={name} className="text-center">
-            {origin && <QR origin={origin} path={`/tio/${ROOM}/${i + 1}`} size="min(17vw,32vh)" />}
-            <p className="mt-[1.2vh] text-[min(2vw,3.6vh)]" style={{ color }}>{name}</p>
-            <p className="text-[min(1.5vw,2.8vh)]">{joined[i] ? "A punt!" : "Escaneja el codi"}</p>
-            {lanHost && origin && (
-              <p className="font-sans text-[min(0.95vw,1.8vh)] opacity-75">
-                {origin.replace(/^https?:\/\//, "")}/tio/{ROOM}/{i + 1}
-              </p>
-            )}
-          </div>
+          <p
+            key={name}
+            className={`w-[13vw] rounded-md px-2 py-[0.7vh] text-center text-[#231108] transition-opacity ${joined[i] ? "" : "opacity-40"}`}
+            style={{ background: color }}
+          >
+            {name}
+            <span className="block text-[0.8em]">{joined[i] ? "A punt!" : "Esperant..."}</span>
+          </p>
         ))}
       </div>
       <button

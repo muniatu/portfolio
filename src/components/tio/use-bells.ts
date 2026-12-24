@@ -5,7 +5,7 @@ import { useCallback, useRef } from "react";
 export const SCALE = [523.25, 587.33, 659.25, 783.99, 880];
 
 /** One soft bell. */
-function ring(audio: AudioContext, frequency: number, delay: number) {
+export function ring(audio: AudioContext, frequency: number, delay: number) {
   const at = audio.currentTime + delay;
   const osc = audio.createOscillator();
   const gain = audio.createGain();

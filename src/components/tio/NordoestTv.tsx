@@ -39,7 +39,7 @@ function FogMap({ path, walked, pointing, home }: {
   const [x, y] = points[points.length - 1];
 
   return (
-    <div className="relative aspect-square h-full max-w-full overflow-hidden rounded-full bg-[#dfe9e4]">
+    <div data-fog className="relative aspect-square w-[min(100cqw,100cqh)] overflow-hidden rounded-full bg-[#dfe9e4]">
       <svg viewBox="-190 -190 380 380" className="h-full w-full" aria-hidden>
         <g className="transition-transform duration-1000 ease-in-out" style={{ transform: `translate(${-x}px, ${-y}px)` }}>
           <polyline
@@ -88,7 +88,7 @@ function Word({ found }: { found: number[] }) {
   );
 }
 
-export default function NordoestTv({ lanHost }: { lanHost: string | null }) {
+export default function NordoestTv() {
   const { state, offline, send } = useTio<NordoestState>("nordoest", 600);
   const { unlock, bells } = useBells();
   const heard = useRef("");
@@ -97,17 +97,14 @@ export default function NordoestTv({ lanHost }: { lanHost: string | null }) {
   useEffect(() => send({ type: "show" }), [send]);
 
   const phase = state?.phase;
-  const picked = state?.picks.filter((pick) => pick !== null).length ?? 0;
   useEffect(() => {
     if (!phase) return;
-    const sound = `${phase}${picked}`;
     const before = heard.current;
-    heard.current = sound;
-    if (!before || before === sound) return;
+    heard.current = phase;
+    if (!before || before === phase) return;
     if (phase === "done") bells(...SCALE);
-    else if (phase === "reveal" && !before.startsWith("reveal")) bells(SCALE[0], SCALE[2], SCALE[3]);
-    else if (phase === "choose" && picked > 0) bells(SCALE[picked]);
-  }, [phase, picked, bells]);
+    else if (phase === "reveal") bells(SCALE[0], SCALE[2], SCALE[3]);
+  }, [phase, bells]);
 
   function press(type: "start" | "reset") {
     if (!state) return;
@@ -121,10 +118,10 @@ export default function NordoestTv({ lanHost }: { lanHost: string | null }) {
         {state && (
           <Lobby
             key={state.round}
+            tutorial="cami"
             title="El Tió s'ha perdut"
             text="El Tió està perdut al bosc i ha de trobar la seva casa. Dirigeix-lo amb el bastó!"
             joined={state.joined}
-            lanHost={lanHost}
             onStart={() => press("start")}
           />
         )}
@@ -139,8 +136,8 @@ export default function NordoestTv({ lanHost }: { lanHost: string | null }) {
 
   return (
     <TvFrame waiting={false} offline={offline}>
-      <div className="grid min-h-0 flex-1 grid-cols-[1fr_1.15fr] items-center gap-[4vw]">
-        <div className="flex h-full min-h-0 items-center justify-center py-[2vh]">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] grid-rows-[minmax(0,1fr)] gap-[4vw]">
+        <div className="my-[2vh] flex items-center justify-center [container-type:size]">
           <FogMap path={path} walked={walked} pointing={phase === "reveal" ? path[step] : null} home={done} />
         </div>
 
@@ -189,7 +186,7 @@ export default function NordoestTv({ lanHost }: { lanHost: string | null }) {
           {!done && (
             <div className="flex justify-end gap-[1vw]">
               <button type="button" className={QUIET_BUTTON} onClick={() => press("reset")}>
-                Torna als codis QR
+                Torna a començar
               </button>
               <button
                 type="button"

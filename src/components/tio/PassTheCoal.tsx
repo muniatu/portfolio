@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { nextParcel, timeFor } from "@/lib/tio/dolents";
 import { PLAYERS } from "@/lib/tio/game";
 import ParcelArt from "./ParcelArt";
+import { playSound } from "./phone-sounds";
 
 /** What was done with a parcel: kept it, or sent it to a player (1 to 4). */
 export type Choice = { coal: boolean; to: number | null };
@@ -29,6 +30,7 @@ export default function PassTheCoal({ player, onChoice }: { player: number; onCh
         ? "T'has quedat el carbó!"
         : `Has donat un regal a ${PLAYERS[(to ?? 1) - 1].name}!`;
     setResult({ good, text });
+    playSound(good ? "good" : "bad");
     navigator.vibrate?.(good ? 15 : [60, 40, 60]);
     onChoice({ coal, to });
   }
@@ -38,7 +40,10 @@ export default function PassTheCoal({ player, onChoice }: { player: number; onCh
     tooSlow.current = () => {
       // Coal you do not get rid of is yours. A present just goes away.
       if (parcel.coal) choose(null);
-      else setResult({ good: false, text: "Massa lent! Adéu, regal." });
+      else {
+        setResult({ good: false, text: "Massa lent! Adéu, regal." });
+        playSound("bad");
+      }
     };
   });
 

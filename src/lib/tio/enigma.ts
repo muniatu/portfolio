@@ -24,8 +24,8 @@ export const LETTER_POINTS = 10;
 /** For everyone, when they solve it with lives to spare. */
 export const SOLVED_POINTS = 20;
 
-/** Time for the phones to arrive. */
-export const READY_MS = 5_000;
+/** A breath before the first turn. */
+export const READY_MS = 1_500;
 
 const PLAYERS = [1, 2, 3, 4];
 

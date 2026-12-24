@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Lilita_One } from "next/font/google";
 import { notFound } from "next/navigation";
-import Music from "@/components/tio/Music";
+import TvShell from "@/components/tio/TvShell";
+import { lanHost } from "@/lib/tio/lan";
 import { ROOM } from "@/lib/tio/game";
 
 const lilita = Lilita_One({ weight: "400", subsets: ["latin"], display: "swap" });
@@ -24,8 +25,7 @@ export default async function TioLayout({
   if ((await params).room !== ROOM) notFound();
   return (
     <main lang="ca" className={`${lilita.className} bg-[#12352b] text-[#fff3dc]`}>
-      {children}
-      <Music />
+      <TvShell lanHost={lanHost()}>{children}</TvShell>
     </main>
   );
 }

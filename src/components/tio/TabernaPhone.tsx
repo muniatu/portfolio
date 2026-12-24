@@ -7,6 +7,7 @@ import {
 } from "@/lib/tio/taberna";
 import GuessForm from "./GuessForm";
 import PhoneFrame, { PhoneMessage } from "./PhoneFrame";
+import { playSound } from "./phone-sounds";
 import { useTio } from "./use-tio";
 
 type Action = Omit<Extract<TabernaAction, { type: "join" }>, "game"> | Omit<Extract<TabernaAction, { type: "solve" }>, "game">;
@@ -48,6 +49,7 @@ function Tiles({ word, clue, decoys, onSolved }: {
     if (now.length < length) return;
     if (now.map((i) => letters[i]).join("") === word) onSolved();
     else {
+      playSound("bad");
       navigator.vibrate?.([60, 40, 60]);
       setWrong(true);
     }
@@ -126,6 +128,7 @@ export default function TabernaPhone({
   const open = (phase === "word" || phase === "hunt") && !solved && sent !== key;
   const solve = () => {
     setSent(key);
+    playSound("win");
     navigator.vibrate?.(30);
     send({ type: "solve", round, player, step, answer: answerFor(step) });
   };
