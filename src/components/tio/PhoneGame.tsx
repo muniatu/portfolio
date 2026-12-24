@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import {
-  FINAL_WORD, MAX_BATCH, PLAYERS, POINTS_PER_CATCH, TOTAL_LETTERS,
+  FINAL_WORD, MAX_BATCH, PLAYERS, TOTAL_LETTERS,
   lettersOf, stackOf, type Action, type GameState,
 } from "@/lib/tio/game";
 import FallingField from "./FallingField";
@@ -65,7 +65,9 @@ export default function PhoneGame({ player }: { player: number }) {
   const phase = state?.phase;
   const points =
     stackOf({ good: tally.baseGood + tally.good, bad: tally.baseBad + tally.bad }) *
-    POINTS_PER_CATCH;
+    (state?.perTorro ?? 0);
+  // The final score is the server's: taps after the last letter do not count.
+  const finalPoints = state ? stackOf(state.players[player - 1]) * state.perTorro : 0;
 
   return (
     <div className="relative flex h-[100svh] select-none flex-col overflow-hidden">
@@ -83,7 +85,7 @@ export default function PhoneGame({ player }: { player: number }) {
             />
           </div>
           <div className="relative flex-1">
-            <FallingField key={round} onTap={onTap} />
+            <FallingField key={round} perTorro={state.perTorro} onTap={onTap} />
           </div>
         </>
       ) : (
@@ -92,13 +94,13 @@ export default function PhoneGame({ player }: { player: number }) {
             <>
               <p className="text-2xl">La paraula és</p>
               <p className="text-7xl tracking-wide text-[#ffc53d]">{FINAL_WORD}</p>
-              <p className="text-xl">Has fet {points} punts</p>
+              <p className="text-2xl">Has fet {finalPoints} punts</p>
             </>
           ) : phase === "lobby" ? (
             <>
               <p className="text-4xl leading-tight">Toca els torrons!</p>
               <p className="text-2xl leading-snug">
-                Si toques una arengada, perds punts.
+                Si toques una arengada, perds el doble. I vigila: alguns torrons es giren!
               </p>
               <p className="text-lg opacity-75">Mira la tele, comencem de seguida.</p>
             </>
