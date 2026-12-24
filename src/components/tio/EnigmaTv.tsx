@@ -3,22 +3,23 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import {
-  ENIGMA_ANSWER, ENIGMA_HINT_MS, ENIGMA_MS, ENIGMA_QUESTION, ENIGMA_TITLE, type EnigmaState,
+  ENIGMA_QUESTION, ENIGMA_TITLE, LIVES, type EnigmaState,
 } from "@/lib/tio/enigma";
-import { ROOM } from "@/lib/tio/game";
+import { PLAYERS, ROOM } from "@/lib/tio/game";
 import { BUTTON, QUIET_BUTTON } from "./buttons";
+import HangmanWords, { Lives } from "./HangmanWords";
 import PlayerChips from "./PlayerChips";
 import Tio from "./Tio";
 import TvFrame from "./TvFrame";
 import { SCALE, useBells } from "./use-bells";
 import { useTio } from "./use-tio";
 
-/** The title card. It starts by itself: everyone is already in. */
+/** The title card and its hangman. It starts by itself: everyone is already in. */
 export default function EnigmaTv() {
   const { state, offline, send } = useTio<EnigmaState>("enigma", 600);
   const { unlock, bells } = useBells();
   const started = useRef(-1);
-  const heard = useRef("");
+  const heard = useRef<string | null>(null);
 
   // Brings the phones to this round.
   useEffect(() => {
@@ -34,35 +35,44 @@ export default function EnigmaTv() {
   }, [state, send]);
 
   const phase = state?.phase;
-  const solvers = state?.solved.filter(Boolean).length ?? 0;
+  const guesses = state?.guesses;
+  const last = guesses?.at(-1);
+  const count = guesses?.length ?? 0;
+  const hits = last?.hits ?? 0;
   useEffect(() => {
     if (!phase) return;
-    const sound = `${phase}${solvers}`;
+    const sound = `${phase === "done"}${count}`;
     const before = heard.current;
     heard.current = sound;
-    if (!before || before === sound) return;
+    if (before === null || before === sound) return;
     if (phase === "done") bells(...SCALE);
-    else if (phase === "guess" && solvers > 0) bells(SCALE[solvers]);
-  }, [phase, solvers, bells]);
+    else if (count > 0) bells(...(hits ? SCALE.slice(0, hits + 1) : [150]));
+  }, [phase, count, hits, bells]);
 
-  const hint = phase === "guess" && ENIGMA_MS - (state?.left ?? 0) >= ENIGMA_HINT_MS;
+  const done = phase === "done";
+  let line = ENIGMA_QUESTION;
+  if (done && state?.solved) line = "L'heu trobada!";
+  else if (done) line = state?.lives === 0 ? "Us heu quedat sense torrons!" : "Era això!";
+  else if (last) {
+    const { name } = PLAYERS[last.player - 1];
+    line = last.hits ? `${name}: la ${last.letter} hi és!` : `${name}: la ${last.letter} no hi és`;
+  }
 
   return (
     <TvFrame waiting={!state} offline={offline}>
       {state && (
         <div className="flex min-h-0 flex-1 flex-col items-center justify-between gap-[2vh] text-center">
-          <Tio happy={phase === "done"} className="h-[24vh]" />
-          <div>
-            <h1 className="text-[min(9vw,17vh)] leading-none text-[#ffc53d]">{ENIGMA_TITLE}</h1>
-            <p className="mt-[2.5vh] min-h-[1.2em] text-[min(5vw,9vh)] leading-tight">
-              {phase === "done" ? ENIGMA_ANSWER : ENIGMA_QUESTION}
-            </p>
-            <p className="mt-[1.5vh] min-h-[1.3em] whitespace-pre text-[min(3vw,5.4vh)] tracking-[0.1em] opacity-80">
-              {hint && ENIGMA_ANSWER.split(" ").map((word) => [...word].map(() => "_").join(" ")).join("     ")}
-            </p>
+          <div className="flex items-center gap-[2.5vw]">
+            <Tio happy={done && state.solved} className="h-[20vh]" />
+            <div>
+              <h1 className="text-[min(6.4vw,12vh)] leading-none text-[#ffc53d]">{ENIGMA_TITLE}</h1>
+              <p className="mt-[1.4vh] text-[min(3.2vw,6vh)] leading-tight">{line}</p>
+            </div>
           </div>
+          <HangmanWords state={state} className="text-[min(6.6vw,13vh)]" />
+          <Lives lives={state.lives} total={LIVES} className="h-[3.4vh] w-[5vw]" />
           <div className="flex w-full flex-col items-center gap-[2vh]">
-            {phase === "done" ? (
+            {done ? (
               <div className="flex items-center gap-[1.4vw]">
                 <Link href={`/tio/${ROOM}/apat`} className={BUTTON}>Següent joc</Link>
                 <button type="button" className={QUIET_BUTTON} onClick={() => send({ type: "reset", round: state.round })}>
@@ -70,19 +80,21 @@ export default function EnigmaTv() {
                 </button>
               </div>
             ) : (
-              <>
+              <div className="flex items-center gap-[1.4vw]">
+                <button
+                  type="button"
+                  className={QUIET_BUTTON}
+                  disabled={state.turn === null}
+                  onClick={() => send({ type: "pass", round: state.round, player: state.turn })}
+                >
+                  Passa el torn
+                </button>
                 <button type="button" className={QUIET_BUTTON} onClick={() => send({ type: "skip", round: state.round })}>
                   Mostra la resposta
                 </button>
-                <div className="h-[1.6vh] w-full overflow-hidden rounded-full bg-black/30">
-                  <div
-                    className="h-full bg-[#ffc53d] transition-[width] duration-700 ease-linear"
-                    style={{ width: `${phase === "guess" ? (state.left / ENIGMA_MS) * 100 : 100}%` }}
-                  />
-                </div>
-              </>
+              </div>
             )}
-            <PlayerChips points={state.points} solved={state.solved} answering={phase === "guess"} />
+            <PlayerChips points={state.points} turn={state.turn} />
           </div>
         </div>
       )}

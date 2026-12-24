@@ -117,7 +117,7 @@ export default function TabernaTv({ lanHost }: { lanHost: string | null }) {
                 <Tio happy className="h-[24vh]" />
                 <p className="text-[min(7vw,13vh)] leading-none text-[#ffc53d]">{HIDDEN}</p>
                 <div className="flex items-center gap-[1.4vw]">
-                  <Link href={`/tio/${ROOM}/final`} className={BUTTON}>Resultats finals</Link>
+                  <Link href={`/tio/${ROOM}/cami`} className={BUTTON}>Següent joc</Link>
                   <button type="button" className={QUIET_BUTTON} onClick={() => press("reset")}>
                     Torna a jugar
                   </button>

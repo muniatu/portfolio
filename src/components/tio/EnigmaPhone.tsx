@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
-  ENIGMA_ANSWER, ENIGMA_QUESTION, ENIGMA_TITLE, isEnigmaSolved, type EnigmaAction, type EnigmaState,
+  ALPHABET, ENIGMA_ANSWER, ENIGMA_QUESTION, ENIGMA_TITLE, LIVES, hitsOf,
+  type EnigmaAction, type EnigmaState,
 } from "@/lib/tio/enigma";
-import type { CurrentGame } from "@/lib/tio/game";
-import GuessForm from "./GuessForm";
+import { PLAYERS, type CurrentGame } from "@/lib/tio/game";
+import HangmanWords, { Lives } from "./HangmanWords";
 import PhoneFrame, { PhoneMessage } from "./PhoneFrame";
 import { useTio } from "./use-tio";
 
@@ -21,49 +22,88 @@ export default function EnigmaPhone({
       state.joined[player - 1] ? null : { type: "join", round: state.round, player },
     [player],
   );
-  const { state, offline, send } = useTio<EnigmaState, EnigmaAction>("enigma", 700, next);
-  /** The round just solved here, so the phone does not wait for the server to say so. */
-  const [sent, setSent] = useState(-1);
+  const { state, offline, send } = useTio<EnigmaState, EnigmaAction>("enigma", 600, next);
+  /** The turn already used here, so a second tap does nothing. */
+  const [used, setUsed] = useState("");
 
   useEffect(() => {
     if (state) onCurrent(state.current);
   }, [state, onCurrent]);
 
-  const phase = state?.phase;
-  const solved = state ? state.solved[player - 1] || sent === state.round : false;
+  if (!state || state.phase === "lobby" || state.phase === "ready") {
+    return (
+      <PhoneFrame player={player} points={null} offline={offline}>
+        <PhoneMessage>
+          <p className="text-4xl leading-tight text-[#ffc53d]">{ENIGMA_TITLE}</p>
+          <p className="text-2xl">{ENIGMA_QUESTION}</p>
+          <p className="text-xl leading-snug">Trieu una lletra cadascú, per torns. Ajudeu-vos!</p>
+        </PhoneMessage>
+      </PhoneFrame>
+    );
+  }
+
+  const { phase, guesses, round, turn } = state;
+  const points = state.points[player - 1];
+  if (phase === "done") {
+    return (
+      <PhoneFrame player={player} points={null} offline={offline}>
+        <PhoneMessage>
+          <p className="text-2xl">{state.solved ? "L'heu trobada!" : "Era..."}</p>
+          <p className="text-5xl leading-tight text-[#ffc53d]">{ENIGMA_ANSWER}</p>
+          <p className="text-2xl">Has fet {points} punts</p>
+        </PhoneMessage>
+      </PhoneFrame>
+    );
+  }
+
+  const key = `${round}:${guesses.length}`;
+  const mine = turn === player;
+  const last = guesses.at(-1);
 
   return (
-    <PhoneFrame player={player} points={null} offline={offline}>
-      {state && phase === "guess" && !solved ? (
-        <GuessForm
-          key={state.round}
-          title={<><span className="text-[#ffc53d]">{ENIGMA_TITLE}</span><br />{ENIGMA_QUESTION}</>}
-          wrongText="No és això. Torna-ho a provar!"
-          isRight={isEnigmaSolved}
-          onSolved={(answer) => {
-            setSent(state.round);
-            navigator.vibrate?.(30);
-            send({ type: "solve", round: state.round, player, answer });
-          }}
-        />
-      ) : (
-        <PhoneMessage>
-          {phase === "guess" && (
-            <>
-              <p className="text-5xl text-[#ffc53d]">Molt bé!</p>
-              <p className="text-2xl">No ho diguis! Esperem els altres.</p>
-            </>
-          )}
-          {state && phase === "done" && (
-            <>
-              <p className="text-2xl">{ENIGMA_TITLE} és una</p>
-              <p className="text-5xl leading-tight text-[#ffc53d]">{ENIGMA_ANSWER}</p>
-              <p className="text-2xl">Has fet {state.points[player - 1]} punts</p>
-            </>
-          )}
-          {phase !== "guess" && phase !== "done" && <p className="text-2xl">Mira la tele...</p>}
-        </PhoneMessage>
-      )}
+    <PhoneFrame player={player} points={points} offline={offline}>
+      <div className={`flex min-h-0 flex-1 flex-col justify-between gap-3 px-4 py-5 transition-colors ${mine ? "bg-[#1f5a48]" : ""}`}>
+        <div className="flex flex-col gap-4 text-center">
+          <p className="text-3xl leading-tight">
+            {mine ? "Et toca! Tria una lletra" : turn ? `Tria ${PLAYERS[turn - 1].name}. Ajudeu!` : "Un moment..."}
+          </p>
+          <HangmanWords state={state} className="text-[1.7rem]" />
+          <Lives lives={state.lives} total={LIVES} className="h-4 w-8" />
+          <p role="status" className="min-h-7 text-lg">
+            {last &&
+              (last.hits
+                ? `${PLAYERS[last.player - 1].name}: la ${last.letter} hi és!`
+                : `${PLAYERS[last.player - 1].name}: la ${last.letter} no hi és`)}
+          </p>
+        </div>
+        <div className="grid grid-cols-6 gap-1.5">
+          {[...ALPHABET].map((letter) => {
+            const tried = guesses.some((guess) => guess.letter === letter);
+            const right = tried && hitsOf(letter) > 0;
+            return (
+              <button
+                key={letter}
+                type="button"
+                disabled={!mine || tried || used === key}
+                onClick={() => {
+                  setUsed(key);
+                  navigator.vibrate?.(20);
+                  send({ type: "guess", round, player, letter });
+                }}
+                className={`h-14 touch-manipulation rounded-lg text-2xl active:scale-95 ${
+                  right
+                    ? "bg-[#ffc53d] text-[#231108]"
+                    : tried
+                      ? "bg-[#8c2318] line-through opacity-60"
+                      : `bg-[#fff3dc] text-[#231108] ${mine ? "" : "opacity-45"}`
+                }`}
+              >
+                {letter}
+              </button>
+            );
+          })}
+        </div>
+      </div>
     </PhoneFrame>
   );
 }
