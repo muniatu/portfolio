@@ -114,7 +114,7 @@ export const readDolents = (raw: Record<string, string>) => readRound(raw, num(r
 
 /** The last finished game, for the overall scores. */
 export function dolentsResult(raw: Record<string, string>): MinigameResult[] {
-  for (let round = num(raw, "d:round"); round >= 0; round--) {
+  for (let round = num(raw, "d:round"); round >= num(raw, "d:from"); round--) {
     const { phase, players, points } = readRound(raw, round);
     if (phase !== "done") continue;
     return [

@@ -76,3 +76,11 @@ test("skipping, results and bad messages", () => {
   assert.deepEqual(parseNordoest(ok), ok);
   for (const change of [{ player: 0 }, { step: 8 }, { direction: 8 }, { direction: "1" }, { type: "x" }]) assert.equal(parseNordoest({ ...ok, ...change }), null);
 });
+
+test("ending early keeps the points made so far", () => {
+  const pick = { s0p1: packPick(FIRST, pathFor(0)[0]) };
+  const cut = at(FIRST + 100, { ...pick, end: FIRST + 50 });
+  assert.deepEqual([cut.phase, cut.step, cut.points[0]], ["done", STEPS - 1, 25]);
+  assert.equal(readNordoest({ "n0:end": "5" }, T).phase, "done");
+  assert.deepEqual(nordoestResult({ "n0:end": "5", "n:round": "1", "n:from": "1" }, T), []);
+});

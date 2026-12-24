@@ -82,8 +82,8 @@ function readRound(
   if (solved) joined.forEach((is, i) => { if (is) points[i] += SOLVED_POINTS; });
 
   const base = { round, guesses, lives, solved, joined, points, turn: null };
-  if (!start) return { ...base, phase: "lobby" };
   if (solved || lives === 0 || get("done") > 0) return { ...base, phase: "done" };
+  if (!start) return { ...base, phase: "lobby" };
   if (now < opens) return { ...base, phase: "ready" };
 
   const order = PLAYERS.filter((_, i) => joined[i]);
@@ -110,7 +110,7 @@ export function enigmaResult(
   now: number,
   id: EnigmaId,
 ): MinigameResult[] {
-  for (let round = num(raw, roundField(id)); round >= 0; round--) {
+  for (let round = num(raw, roundField(id)); round >= num(raw, `${PUZZLES[id].prefix}:from`); round--) {
     const { phase, points, joined } = readRound(raw, round, now, id);
     if (phase !== "done") continue;
     return [

@@ -90,7 +90,14 @@ const num = (raw: Record<string, string>, field: string) => Number(raw[field]) |
 /** A pick and its moment in one number, so the first one always wins. */
 export const packPick = (now: number, direction: number) => now * 10 + direction;
 
+/** A game that was cut short is over, with the points made so far. */
 function readRound(raw: Record<string, string>, round: number, now: number): NordoestState {
+  const state = walk(raw, round, now);
+  if (!num(raw, nordoestField(round, "end"))) return state;
+  return { ...state, phase: "done", step: STEPS - 1, left: 0, limit: 0 };
+}
+
+function walk(raw: Record<string, string>, round: number, now: number): NordoestState {
   const get = (name: string) => num(raw, nordoestField(round, name));
   const start = get("start");
   const joinedAt = PLAYERS.map((p) => get(`join${p}`));
@@ -147,7 +154,7 @@ export const readNordoest = (raw: Record<string, string>, now: number) =>
 
 /** The last finished game, for the overall scores. */
 export function nordoestResult(raw: Record<string, string>, now: number): MinigameResult[] {
-  for (let round = num(raw, "n:round"); round >= 0; round--) {
+  for (let round = num(raw, "n:round"); round >= num(raw, "n:from"); round--) {
     const { phase, points, joined } = readRound(raw, round, now);
     if (phase !== "done") continue;
     return [

@@ -153,9 +153,9 @@ function readRound(raw: Record<string, string>, round: number) {
   return { round, phase, perTorro, players };
 }
 
-/** The finished minigames. Replaying one replaces its score, never adds to it. */
+/** The minigames finished since `from`, the first round of this evening. Replaying one replaces its score, never adds to it. */
 function readGames(raw: Record<string, string>, round: number): MinigameResult[] {
-  for (let n = round; n >= 0; n--) {
+  for (let n = round; n >= num(raw, "from"); n--) {
     const { phase, players, perTorro } = readRound(raw, n);
     if (phase !== "done") continue;
     return [
