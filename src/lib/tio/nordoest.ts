@@ -21,8 +21,8 @@ export const LETTER_ORDER = [4, 5, 7, 6, 2, 1, 3, 0];
 
 export const READY_MS = 4_000;
 export const REVEAL_MS = 4_500;
-/** 30 seconds at the first crossroads, 16 at the last. */
-export const stepMs = (step: number) => 30_000 - step * 2_000;
+/** 60 seconds at the first crossroads, 39 at the last: time to talk. */
+export const stepMs = (step: number) => 60_000 - step * 3_000;
 
 const PLAYERS = [1, 2, 3, 4];
 

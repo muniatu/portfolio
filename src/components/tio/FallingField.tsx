@@ -9,15 +9,19 @@ type Pop = { x: number; y: number; good: boolean; age: number };
 /** After touching an arengada, the hand is slimy and taps do nothing. */
 const SLIMY_SECONDS = 1.2;
 
-function drawTorro(ctx: CanvasRenderingContext2D, r: number) {
-  ctx.fillStyle = "#f6dfb0";
-  ctx.strokeStyle = "#b9843f";
+const TORRO_COLORS = { fill: "#f6dfb0", edge: "#b9843f", nuts: "#a9652b" };
+/** The blues of an arengada, for the ones dressed as a torró. */
+const DISGUISE_COLORS = { fill: "#7fa3b8", edge: "#dcecf3", nuts: "#4f7489" };
+
+function drawTorro(ctx: CanvasRenderingContext2D, r: number, colors = TORRO_COLORS) {
+  ctx.fillStyle = colors.fill;
+  ctx.strokeStyle = colors.edge;
   ctx.lineWidth = r * 0.12;
   ctx.beginPath();
   ctx.roundRect(-r, -r * 0.62, r * 2, r * 1.24, r * 0.2);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = "#a9652b";
+  ctx.fillStyle = colors.nuts;
   for (const [x, y, a] of [[-0.6, -0.2, 0.5], [-0.1, 0.22, -0.4], [0.2, -0.28, 0.2], [0.62, 0.12, 0.9]]) {
     ctx.beginPath();
     ctx.ellipse(x * r, y * r, r * 0.2, r * 0.12, a, 0, Math.PI * 2);
@@ -46,7 +50,7 @@ function drawArengada(ctx: CanvasRenderingContext2D, r: number) {
   ctx.fill();
 }
 
-/** A torró with a fish inside: the tail sticks out, and an eye looks at you. */
+/** An arengada in the shape of a torró: blue, with its tail and an eye showing. */
 function drawDisguised(ctx: CanvasRenderingContext2D, r: number) {
   ctx.fillStyle = "#7fa3b8";
   ctx.beginPath();
@@ -55,7 +59,7 @@ function drawDisguised(ctx: CanvasRenderingContext2D, r: number) {
   ctx.lineTo(r * 1.34, r * 0.36);
   ctx.closePath();
   ctx.fill();
-  drawTorro(ctx, r);
+  drawTorro(ctx, r, DISGUISE_COLORS);
   ctx.fillStyle = "#ffffff";
   ctx.beginPath();
   ctx.arc(-r * 0.66, r * 0.26, r * 0.15, 0, Math.PI * 2);
