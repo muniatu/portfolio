@@ -40,7 +40,7 @@ function Stacks({ state }: { state: GameState }) {
   );
 }
 
-export default function TvScreen({ lanHost }: { lanHost: string | null }) {
+export default function TvScreen() {
   const { state, offline, send } = useTio<GameState>("bons", 600);
   const { unlock, bells } = useBells();
   const heard = useRef<number | null>(null);
@@ -58,7 +58,6 @@ export default function TvScreen({ lanHost }: { lanHost: string | null }) {
     if (before === null || before === letters) return;
     if (phase === "done") bells(...SCALE);
     else if (letters > before) bells(SCALE[letters % SCALE.length]);
-    else if (letters > 0) bells(150);
   }, [letters, phase, bells]);
 
   function press(type: "start" | "reset") {
@@ -72,27 +71,28 @@ export default function TvScreen({ lanHost }: { lanHost: string | null }) {
       {state && phase === "lobby" && (
         <Lobby
           key={state.round}
+          tutorial="canco"
           title="Caga Tió!"
           text="Toqueu els torrons i deixeu passar les arengades. Entre tots, acabeu la cançó."
           joined={state.players.map((p) => p.joined)}
-          lanHost={lanHost}
           onStart={() => press("start")}
         />
       )}
 
       {state && phase !== "lobby" && (
         <>
-          <Verses words={SONG_WORDS} letters={letters} className="text-[min(4.1vw,6.4vh)]" />
-          <div className="mt-[2vh] grid min-h-0 flex-1 grid-cols-[1fr_2.4fr] items-end gap-[4vw]">
-            <div className="flex flex-col items-center gap-[2vh]">
-              <Tio happy={phase === "done"} className="max-h-[28vh] w-full" />
+          <Verses words={SONG_WORDS} letters={letters} className="text-[min(4.1vw,5.6vh)]" />
+          <div className="mt-[2vh] grid min-h-0 flex-1 grid-cols-[1fr_2.4fr] grid-rows-[minmax(0,1fr)] gap-[4vw]">
+            {/* The Tió gives way, so the buttons are always on screen. */}
+            <div className="flex min-h-0 flex-col items-center justify-end gap-[1.6vh] *:shrink-0">
+              <Tio happy={phase === "done"} className="max-h-[28vh] min-h-0 w-full flex-1 shrink!" />
               {phase === "done" && (
                 <Link href={`/tio/${ROOM}/regals`} className={BUTTON}>
                   Següent joc
                 </Link>
               )}
               <button type="button" className={QUIET_BUTTON} onClick={() => press("reset")}>
-                {phase === "done" ? "Torna a jugar" : "Torna als codis QR"}
+                {phase === "done" ? "Torna a jugar" : "Torna a començar"}
               </button>
             </div>
             <Stacks state={state} />

@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { playSound } from "./phone-sounds";
 
 /** Type an answer. Wrong ones cost nothing but time. */
 export default function GuessForm({
@@ -24,7 +25,10 @@ export default function GuessForm({
       onSubmit={(event) => {
         event.preventDefault();
         if (isRight(text)) onSolved(text);
-        else if (text.trim()) setWrong(true);
+        else if (text.trim()) {
+          setWrong(true);
+          playSound("bad");
+        }
       }}
     >
       <label htmlFor={id} className="text-3xl leading-tight">{title}</label>

@@ -1,5 +1,11 @@
 import { PLAYERS } from "@/lib/tio/game";
 
+/**
+ * Every size on the phones is in rem, and the tallest screen needs 40 of
+ * them. Tying the rem to the screen makes everything fit on any phone.
+ */
+const FIT = "html{font-size:min(16px,2.5svh,4.4vw)}";
+
 /** The strip with the player's name and points, and the game under it. */
 export default function PhoneFrame({
   player,
@@ -15,7 +21,8 @@ export default function PhoneFrame({
 }) {
   const { name, color } = PLAYERS[player - 1];
   return (
-    <div className="relative flex h-[100svh] select-none flex-col overflow-hidden">
+    <div className="relative flex h-[100svh] select-none flex-col overflow-x-hidden overflow-y-auto">
+      <style>{FIT}</style>
       <header className="flex items-center justify-between px-5 py-4 text-2xl" style={{ background: color, color: "#231108" }}>
         <span>{name}</span>
         {points !== null && <span className="tabular-nums">{points} punts</span>}

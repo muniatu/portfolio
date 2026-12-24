@@ -7,6 +7,7 @@ import {
 import { PLAYERS, type CurrentGame } from "@/lib/tio/game";
 import PassTheCoal, { type Choice } from "./PassTheCoal";
 import PhoneFrame, { PhoneMessage } from "./PhoneFrame";
+import { playSound } from "./phone-sounds";
 import { useTio } from "./use-tio";
 
 export default function RegalsPhone({
@@ -51,6 +52,7 @@ export default function RegalsPhone({
     if (!before || before.round !== state.round || state.phase !== "playing") return;
     const names = PLAYERS.filter((_, i) => at[i] > before.at[i]).map(({ name }) => name);
     if (names.length === 0) return;
+    playSound("turn");
     setNotice(`Carbó de ${new Intl.ListFormat("ca").format(names)}!`);
   }, [state, player, onCurrent]);
 

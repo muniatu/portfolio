@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { gapAt, movePiece, pieceAt, spawnBunch, type Piece } from "@/lib/tio/field";
 import { TORRONS_PER_ARENGADA } from "@/lib/tio/game";
+import { playSound } from "./phone-sounds";
 
 type Pop = { x: number; y: number; good: boolean; age: number };
 
@@ -174,6 +175,7 @@ export default function FallingField({
       const good = piece.kind === "torro";
       if (!good) slimy = SLIMY_SECONDS;
       pops.push({ x: piece.x, y: piece.y, good, age: 0 });
+      playSound(good ? "good" : "bad");
       navigator.vibrate?.(good ? 15 : [60, 40, 60]);
       onTapRef.current(good);
     };

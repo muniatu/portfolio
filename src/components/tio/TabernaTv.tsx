@@ -32,7 +32,7 @@ function Menu({ found, latest }: { found: number[]; latest: number | null }) {
   );
 }
 
-export default function TabernaTv({ lanHost }: { lanHost: string | null }) {
+export default function TabernaTv() {
   const { state, offline, send } = useTio<TabernaState>("taberna", 600);
   const { unlock, bells } = useBells();
   const heard = useRef("");
@@ -41,18 +41,15 @@ export default function TabernaTv({ lanHost }: { lanHost: string | null }) {
   useEffect(() => send({ type: "show" }), [send]);
 
   const phase = state?.phase;
-  const solvers = state?.solved.filter(Boolean).length ?? 0;
 
   useEffect(() => {
     if (!phase) return;
-    const sound = `${phase}${solvers}`;
     const before = heard.current;
-    heard.current = sound;
-    if (!before || before === sound) return;
+    heard.current = phase;
+    if (!before || before === phase) return;
     if (phase === "done") bells(...SCALE);
-    else if (phase === "reveal" && !before.startsWith("reveal")) bells(SCALE[0], SCALE[2], SCALE[3]);
-    else if ((phase === "word" || phase === "hunt") && solvers > 0) bells(SCALE[solvers]);
-  }, [phase, solvers, bells]);
+    else if (phase === "reveal") bells(SCALE[0], SCALE[2], SCALE[3]);
+  }, [phase, bells]);
 
   function press(type: "start" | "reset") {
     if (!state) return;
@@ -66,10 +63,10 @@ export default function TabernaTv({ lanHost }: { lanHost: string | null }) {
         {state && (
           <Lobby
             key={state.round}
+            tutorial="apat"
             title="L'àpat del Tió"
             text="Descobriu els set plats de la carta. Després, busqueu la paraula que amaguen."
             joined={state.joined}
-            lanHost={lanHost}
             onStart={() => press("start")}
           />
         )}
@@ -84,7 +81,7 @@ export default function TabernaTv({ lanHost }: { lanHost: string | null }) {
 
   return (
     <TvFrame waiting={false} offline={offline}>
-      <div className="grid min-h-0 flex-1 grid-cols-[1fr_1.15fr] gap-[4vw]">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] grid-rows-[minmax(0,1fr)] gap-[4vw]">
         <Menu
           found={ORDER.slice(0, shown)}
           latest={phase === "reveal" ? ORDER[step] : null}
@@ -143,7 +140,7 @@ export default function TabernaTv({ lanHost }: { lanHost: string | null }) {
           {phase !== "done" && (
             <div className="flex justify-end gap-[1vw]">
               <button type="button" className={QUIET_BUTTON} onClick={() => press("reset")}>
-                Torna als codis QR
+                Torna a començar
               </button>
               <button
                 type="button"

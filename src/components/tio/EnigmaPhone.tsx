@@ -8,6 +8,7 @@ import {
 import { PLAYERS, type CurrentGame } from "@/lib/tio/game";
 import HangmanWords, { Lives } from "./HangmanWords";
 import PhoneFrame, { PhoneMessage } from "./PhoneFrame";
+import { playSound } from "./phone-sounds";
 import { useTio } from "./use-tio";
 
 export default function EnigmaPhone({
@@ -31,6 +32,11 @@ export default function EnigmaPhone({
   useEffect(() => {
     if (state) onCurrent(state.current);
   }, [state, onCurrent]);
+
+  const myTurn = state?.phase === "guess" && state.turn === player;
+  useEffect(() => {
+    if (myTurn) playSound("turn");
+  }, [myTurn]);
 
   if (!state || state.phase === "lobby" || state.phase === "ready") {
     return (
@@ -89,6 +95,7 @@ export default function EnigmaPhone({
                 disabled={!mine || tried || used === key}
                 onClick={() => {
                   setUsed(key);
+                  playSound(hitsOf(id, letter) ? "good" : "bad");
                   navigator.vibrate?.(20);
                   send({ type: "guess", round, player, letter });
                 }}

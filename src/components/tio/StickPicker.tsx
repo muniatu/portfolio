@@ -50,7 +50,7 @@ export default function StickPicker({ wrong, onPick }: { wrong: number[]; onPick
   return (
     <div className="flex flex-col items-center gap-5">
       <div
-        className="relative aspect-square w-full max-w-sm touch-none rounded-full bg-black/20"
+        className="relative aspect-square w-full max-w-80 touch-none rounded-full bg-black/20"
         onPointerDown={(event) => {
           event.currentTarget.setPointerCapture(event.pointerId);
           follow(event);
@@ -98,7 +98,7 @@ export default function StickPicker({ wrong, onPick }: { wrong: number[]; onPick
         type="button"
         disabled={chosen === null}
         onClick={() => chosen !== null && onPick(chosen)}
-        className="h-16 w-full max-w-sm touch-manipulation rounded-lg bg-[#ffc53d] text-2xl text-[#231108] active:scale-[0.98] disabled:opacity-35"
+        className="h-16 w-full max-w-80 touch-manipulation rounded-lg bg-[#ffc53d] text-2xl text-[#231108] active:scale-[0.98] disabled:opacity-35"
       >
         {chosen === null ? "Gira el bastó" : `Cap allà: ${DIRECTIONS[chosen]}!`}
       </button>
