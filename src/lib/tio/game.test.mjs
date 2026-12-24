@@ -15,9 +15,9 @@ test("the last letters of the song spell the prize", () => {
 
 const game = (people, fields) => readState({ "r0:start": String(people), ...fields });
 
-test("a torró is worth less with more people, so the song lasts as long", () => {
+test("however many play, everyone has plenty of torrons to catch", () => {
   const each = [1, 2, 3, 4].map((n) => TARGET_POINTS / game(n, {}).perTorro / n);
-  assert.ok(Math.max(...each) - Math.min(...each) < 15, each.join());
+  assert.ok(Math.min(...each) > 100 && Math.max(...each) < 200, each.join());
   assert.equal(game(9, {}).perTorro, 2);
 });
 

@@ -100,7 +100,7 @@ export default function PhoneGame({ player }: { player: number }) {
             <>
               <p className="text-4xl leading-tight">Toca els torrons!</p>
               <p className="text-2xl leading-snug">
-                Si toques una arengada, perds el doble. I vigila: alguns torrons es giren!
+                Si toques una arengada, perds el doble. I vigila: alguns torrons es giren, i algunes arengades van disfressades!
               </p>
               <p className="text-lg opacity-75">Mira la tele, comencem de seguida.</p>
             </>

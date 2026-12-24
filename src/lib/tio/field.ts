@@ -10,6 +10,12 @@ export type Piece = {
   y: number;
   speed: number;
   tilt: number;
+  /** An arengada dressed as a torró: only the tail and the eye give it away. */
+  disguised: boolean;
+  /** Sideways swing, shared by the whole bunch. */
+  sway: number;
+  phase: number;
+  age: number;
   /** Where a treacherous torró turns into an arengada; null if it never does. */
   turnsAt: number | null;
   /** 0 to 1 while turning over. */
@@ -17,14 +23,15 @@ export type Piece = {
 };
 
 /** Pieces reach full speed after this many seconds. */
-const RAMP_SECONDS = 60;
-/** The first seconds are honest: no torró turns into an arengada. */
-const HONEST_SECONDS = 12;
-const TRAITOR_CHANCE = 0.18;
-const TURN_SECONDS = 0.35;
+const RAMP_SECONDS = 45;
+/** The first seconds are honest: nothing is disguised or changes. */
+const HONEST_SECONDS = 8;
+const TRAITOR_CHANCE = 0.28;
+const DISGUISE_CHANCE = 0.35;
+const TURN_SECONDS = 0.3;
 
 export const rampAt = (elapsed: number) => Math.min(1, elapsed / RAMP_SECONDS);
-export const gapAt = (elapsed: number) => 1.1 - 0.35 * rampAt(elapsed);
+export const gapAt = (elapsed: number) => 0.95 - 0.4 * rampAt(elapsed);
 
 /**
  * One to three pieces falling together, partly covering each other. A bunch
@@ -42,7 +49,11 @@ export function spawnBunch(
   const step = radius * 1.15;
   const half = ((size - 1) * step) / 2 + radius * 1.2;
   const center = half + random() * Math.max(0, width - half * 2);
-  const speed = height * (0.3 + 0.28 * rampAt(elapsed)) * (0.85 + random() * 0.3);
+  const speed = height * (0.36 + 0.44 * rampAt(elapsed)) * (0.85 + random() * 0.3);
+
+  const sway = radius * 1.5 * rampAt(elapsed);
+  const phase = random() * Math.PI * 2;
+  const honest = elapsed <= HONEST_SECONDS;
 
   const kinds: Kind[] = Array.from({ length: size }, () =>
     random() < 0.5 ? "torro" : "arengada",
@@ -57,9 +68,13 @@ export function spawnBunch(
     y: -radius * 1.8 + (random() - 0.5) * radius * 1.1,
     speed,
     tilt: (random() - 0.5) * 1.1,
+    disguised: kind === "arengada" && !honest && random() < DISGUISE_CHANCE,
+    sway,
+    phase,
+    age: 0,
     turnsAt:
-      kind === "torro" && elapsed > HONEST_SECONDS && random() < TRAITOR_CHANCE
-        ? height * (0.25 + random() * 0.3)
+      kind === "torro" && !honest && random() < TRAITOR_CHANCE
+        ? height * (0.25 + random() * 0.4)
         : null,
     turn: 0,
   }));
@@ -69,6 +84,8 @@ export function spawnBunch(
 
 export function movePiece(piece: Piece, dt: number) {
   piece.y += piece.speed * dt;
+  piece.age += dt;
+  piece.x += Math.cos(piece.age * 3 + piece.phase) * piece.sway * dt;
   if (piece.turnsAt === null || piece.y < piece.turnsAt || piece.turn >= 1) return;
   piece.turn = Math.min(1, piece.turn + dt / TURN_SECONDS);
   // It changes edge-on, so what counts is always what the player sees.
@@ -82,7 +99,7 @@ function covers(piece: Piece, x: number, y: number, radius: number, slack: numbe
   const sin = Math.sin(piece.tilt);
   const along = Math.abs(dx * cos + dy * sin) / radius;
   const across = Math.abs(dy * cos - dx * sin) / radius;
-  const [long, short] = piece.kind === "torro" ? [1.05, 0.68] : [1.15, 0.5];
+  const [long, short] = piece.kind === "torro" || piece.disguised ? [1.05, 0.68] : [1.15, 0.5];
   return along <= long + slack && across <= short + slack;
 }
 

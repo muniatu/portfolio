@@ -35,10 +35,10 @@ export const POINTS_PER_LETTER = 10;
 export const TORRONS_PER_ARENGADA = 2;
 
 /**
- * What one torró is worth. The fewer people play, the more it counts, so
- * the song lasts about as long for one person as for four.
+ * What one torró is worth, for one to four people. The fewer people play,
+ * the more it counts, so more people do not just finish sooner.
  */
-const TORRO_POINTS = [8, 4, 3, 2];
+const TORRO_POINTS = [5, 3, 2, 2];
 export const torroPointsFor = (people: number) =>
   TORRO_POINTS[Math.min(Math.max(people, 1), TORRO_POINTS.length) - 1];
 
