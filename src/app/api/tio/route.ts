@@ -8,9 +8,12 @@ import {
   batchFields, dolentsField, dolentsResult, parseDolents, readDolents, type DolentsAction,
 } from "@/lib/tio/dolents";
 import {
-  enigmaField, enigmaResult, everyoneSolved, isEnigmaSolved, parseEnigma, readEnigma,
+  canGuess, enigmaField, enigmaResult, packGuess, parseEnigma, readEnigma,
   type EnigmaAction,
 } from "@/lib/tio/enigma";
+import {
+  nordoestField, nordoestResult, packPick, parseNordoest, readNordoest, type NordoestAction,
+} from "@/lib/tio/nordoest";
 import {
   isSolved, parseTaberna, readTaberna, tabernaField, tabernaResult, type TabernaAction,
 } from "@/lib/tio/taberna";
@@ -36,6 +39,9 @@ function answer(raw: Raw, game: CurrentGame) {
   if (game === "enigma") {
     return NextResponse.json({ ...readEnigma(raw, now), current }, { headers: NO_STORE });
   }
+  if (game === "nordoest") {
+    return NextResponse.json({ ...readNordoest(raw, now), current }, { headers: NO_STORE });
+  }
   const state = readState(raw);
   // In the order they are played.
   const games = [
@@ -43,6 +49,7 @@ function answer(raw: Raw, game: CurrentGame) {
     ...dolentsResult(raw),
     ...enigmaResult(raw, now),
     ...tabernaResult(raw, now),
+    ...nordoestResult(raw, now),
   ];
   return NextResponse.json({ ...state, games, current }, { headers: NO_STORE });
 }
@@ -53,10 +60,10 @@ async function add(raw: Raw, field: string, by = 1) {
   raw[field] = String(value);
 }
 
-/** Stores the moment something first happened. */
-async function stamp(raw: Raw, field: string, now: number) {
-  if (!(await hsetnx(HASH, field, now))) throw new Error("write failed");
-  raw[field] ??= String(now);
+/** Stores a moment, or a pick, once: the first one stays. */
+async function stamp(raw: Raw, field: string, value: number) {
+  if (!(await hsetnx(HASH, field, value))) throw new Error("write failed");
+  raw[field] ??= String(value);
 }
 
 async function playBons(raw: Raw, action: Action) {
@@ -115,21 +122,36 @@ async function playDolents(raw: Raw, action: DolentsAction) {
 
 async function playEnigma(raw: Raw, action: EnigmaAction) {
   const now = Date.now();
-  const { round, phase } = readEnigma(raw, now);
-  if (action.round !== round) return;
-  const mark = (name: string) => stamp(raw, enigmaField(round, name), now);
+  const state = readEnigma(raw, now);
+  if (action.round !== state.round) return;
+  const mark = (name: string, value = now) => stamp(raw, enigmaField(state.round, name), value);
 
   if (action.type === "reset") await add(raw, "e:round");
   else if (action.type === "start") await mark("start");
-  else if (action.type === "join") await mark(`join${action.player}`);
-  else if (phase !== "guess") return;
   else if (action.type === "skip") await mark("done");
-  else if (action.type === "solve" && isEnigmaSolved(action.answer)) {
-    await mark(`solved${action.player}`);
-    // Read again: somebody else may have answered at the same moment.
-    Object.assign(raw, await hgetall(HASH, { strict: true }));
-    if (everyoneSolved(readEnigma(raw, now))) await mark("done");
+  else if (action.type === "join") await mark(`join${action.player}`);
+  else if (action.type === "pass") {
+    // Only the turn on screen, so a double press does not skip two people.
+    if (state.turn === action.player) {
+      await add(raw, enigmaField(state.round, `pass${state.guesses.length}`));
+    }
+  } else if (canGuess(state, action.player, action.letter)) {
+    await mark(`g${state.guesses.length}`, packGuess(now, action.player, action.letter));
   }
+}
+
+async function playNordoest(raw: Raw, action: NordoestAction) {
+  const now = Date.now();
+  const state = readNordoest(raw, now);
+  if (action.round !== state.round) return;
+  const mark = (name: string, value = now) => stamp(raw, nordoestField(state.round, name), value);
+
+  if (action.type === "reset") await add(raw, "n:round");
+  else if (action.type === "start") await mark("start");
+  else if (action.type === "join") await mark(`join${action.player}`);
+  else if (state.phase !== "choose" || state.step !== action.step) return;
+  else if (action.type === "skip") await mark(`skip${action.step}`);
+  else await mark(`s${action.step}p${action.player}`, packPick(now, action.direction));
 }
 
 const toGame = (value: unknown): CurrentGame =>
@@ -147,7 +169,7 @@ function isForeign(req: Request) {
 }
 
 /**
- * GET /api/tio, or /api/tio?game=taberna, dolents or enigma
+ * GET /api/tio, or /api/tio?game=taberna, dolents, enigma or nordoest
  *
  * The games share this file and one hash, so in development they also share
  * the in-memory store.
@@ -176,7 +198,8 @@ export async function POST(req: Request) {
   const bons = !show && game === "bons" ? parseAction(body) : null;
   const dolents = !show && game === "dolents" ? parseDolents(body) : null;
   const enigma = !show && game === "enigma" ? parseEnigma(body) : null;
-  if (!show && !taberna && !dolents && !enigma && !bons) return fail("bad action", 400);
+  const nordoest = !show && game === "nordoest" ? parseNordoest(body) : null;
+  if (!show && !taberna && !dolents && !enigma && !nordoest && !bons) return fail("bad action", 400);
 
   try {
     const raw = await hgetall(HASH, { strict: true });
@@ -188,6 +211,7 @@ export async function POST(req: Request) {
     if (taberna) await playTaberna(raw, taberna);
     if (dolents) await playDolents(raw, dolents);
     if (enigma) await playEnigma(raw, enigma);
+    if (nordoest) await playNordoest(raw, nordoest);
     if (bons) await playBons(raw, bons);
     return answer(raw, game);
   } catch (e) {
