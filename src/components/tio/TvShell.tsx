@@ -10,8 +10,11 @@ import { request } from "./use-tio";
 /** "Nadales en català", a playlist on Spotify. */
 const PLAYER = "https://open.spotify.com/embed/playlist/5DFmtJL1DFzZoBhbSPgxVI?theme=0";
 
-/** Spotify's smallest player with its margins, in pixels. */
-const STRIP = 96;
+/** The top bar, in pixels. Spotify's smallest player is 80 high, so it is shown smaller, never cut. */
+const BAR = 56;
+const PLAYER_SCALE = 0.6;
+/** Room at the right of the bar for the three small buttons. */
+const BUTTONS = 170;
 
 function onResize(changed: () => void) {
   window.addEventListener("resize", changed);
@@ -39,7 +42,7 @@ const CORNER =
  * carries on from one game to the next. Off until someone asks for it.
  *
  * Spotify's player has to stay in sight, so the game shrinks a little to
- * leave it a strip of its own at the bottom. Whole songs need a browser
+ * leave it a bar of its own at the top. Whole songs need a browser
  * that is logged in to Spotify; otherwise it plays previews.
  */
 export default function TvShell({ lanHost, children }: {
@@ -56,6 +59,7 @@ export default function TvShell({ lanHost, children }: {
   const [music, setMusic] = useState(false);
   const height = useSyncExternalStore(onResize, () => window.innerHeight, () => 1080);
   const shrink = onTv && music;
+  const zoom = 1 - BAR / height;
 
   /** First to the end of this game; once it is over, on to the next one. */
   async function skip() {
@@ -74,22 +78,28 @@ export default function TvShell({ lanHost, children }: {
 
   return (
     <>
-      <div className={shrink ? "flex h-[100svh] justify-center overflow-hidden" : ""}>
-        <div className={shrink ? "w-[100vw] shrink-0" : ""} style={shrink ? { zoom: 1 - STRIP / height } : undefined}>
+      <div className={shrink ? "flex h-[100svh] items-end overflow-hidden" : ""}>
+        <div className={shrink ? "shrink-0" : ""} style={shrink ? { zoom, width: `calc(100vw / ${zoom})` } : undefined}>
           {children}
         </div>
       </div>
       {shrink && (
-        <iframe
-          src={PLAYER}
-          title="Nadales en català, a Spotify"
-          allow="autoplay; encrypted-media"
-          height={80}
-          className="fixed bottom-2 left-1/2 z-20 w-[min(94vw,720px)] -translate-x-1/2 rounded-xl"
-        />
+        <div className="fixed inset-x-0 top-0 z-20 bg-black/25" style={{ height: BAR }}>
+          <iframe
+            src={PLAYER}
+            title="Nadales en català, a Spotify"
+            allow="autoplay; encrypted-media"
+            height={80}
+            className="absolute left-3 top-1 origin-top-left rounded-xl"
+            style={{ width: `calc((100vw - ${BUTTONS}px) / ${PLAYER_SCALE})`, maxWidth: "none", scale: PLAYER_SCALE }}
+          />
+        </div>
       )}
       {onTv && (
-        <div className="fixed right-3 top-3 z-20 flex flex-col items-end gap-2">
+        <div
+          className={`fixed right-3 z-20 flex gap-2 ${shrink ? "top-0 items-center" : "top-3 flex-col items-end"}`}
+          style={shrink ? { height: BAR } : undefined}
+        >
           {place > 0 && (
             <button type="button" aria-label="Mostra els QR" className={CORNER} onClick={() => codes.current?.showModal()}>
               QR
