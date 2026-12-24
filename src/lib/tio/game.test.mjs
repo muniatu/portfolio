@@ -57,9 +57,9 @@ test("on equal points more mistakes is last; a full tie is shared", () => {
   assert.deepEqual(tie.map((r) => r.place), [1, 2, 3, 3]);
 });
 
-test("someone absent is not last, nor is a lone player", () => {
+test("someone absent is not last; a lone player is", () => {
   assert.deepEqual(lastOnes(rankingOf([result([9, 0, 5, 0], undefined, [true, false, true, false])])), [3]);
-  assert.deepEqual(lastOnes(rankingOf([result([9, 0, 0, 0], undefined, [true, false, false, false])])), []);
+  assert.deepEqual(lastOnes(rankingOf([result([9, 0, 0, 0], undefined, [true, false, false, false])])), [1]);
 });
 
 test("replaying a minigame replaces its score once finished", () => {

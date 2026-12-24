@@ -24,12 +24,15 @@ export default function Lobby({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center justify-between gap-[1.6vh]">
-      <div className="flex items-center gap-[2.4vw]">
-        <Tio happy={false} className="h-[18vh]" />
-        <div>
-          <h1 className="text-[min(5.6vw,10vh)] leading-none">{title}</h1>
-          <p className="mt-[1.2vh] max-w-[26em] text-[min(2vw,3.6vh)] leading-snug">{text}</p>
-        </div>
+      <Tio happy={false} className="absolute left-[2vw] top-[3vh] h-[14vh]" />
+      <div className="text-center">
+        <h1 className="text-[min(5.6vw,10vh)] leading-none">{title}</h1>
+        <p className="mt-[1.2vh] text-[min(2vw,3.6vh)] leading-snug">
+          {/* One sentence per line. */}
+          {text.split(/(?<=[.?!]) /).map((sentence) => (
+            <span key={sentence} className="block">{sentence}</span>
+          ))}
+        </p>
       </div>
       <Tutorial id={tutorial} />
       <div className="flex gap-[1vw] text-[min(1.6vw,2.9vh)] leading-tight">
