@@ -47,7 +47,7 @@ export async function POST(req: Request) {
 
   try {
     const raw = await hgetall(HASH, { strict: true });
-    const { round, phase } = readState(raw);
+    const { round, phase, players } = readState(raw);
 
     // Late messages from an earlier round change nothing.
     if (action.round === round) {
@@ -58,7 +58,8 @@ export async function POST(req: Request) {
       if (action.type === "reset") {
         raw.round = await add("round");
       } else if (action.type === "start" && phase === "lobby") {
-        await bump("start");
+        // Nobody scanned yet? Assume all four are about to.
+        await bump("start", players.filter((p) => p.joined).length || players.length);
       } else if (action.type === "join") {
         await bump(`join${action.player}`);
       } else if (action.type === "catch" && phase === "playing") {

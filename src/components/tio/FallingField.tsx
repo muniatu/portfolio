@@ -1,19 +1,13 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { gapAt, movePiece, pieceAt, spawnBunch, type Piece } from "@/lib/tio/field";
+import { TORRONS_PER_ARENGADA } from "@/lib/tio/game";
 
-type Item = {
-  kind: "torro" | "arengada";
-  x: number;
-  y: number;
-  speed: number;
-  tilt: number;
-};
 type Pop = { x: number; y: number; good: boolean; age: number };
 
-const ARENGADA_CHANCE = 0.42;
-/** Pieces start slow and reach full speed after this many seconds. */
-const RAMP_SECONDS = 75;
+/** After touching an arengada, the hand is slimy and taps do nothing. */
+const SLIMY_SECONDS = 1.2;
 
 function drawTorro(ctx: CanvasRenderingContext2D, r: number) {
   ctx.fillStyle = "#f6dfb0";
@@ -53,7 +47,13 @@ function drawArengada(ctx: CanvasRenderingContext2D, r: number) {
 }
 
 /** Torrons and arengades fall; every tap on one is reported. Runs on the phone alone. */
-export default function FallingField({ onTap }: { onTap: (good: boolean) => void }) {
+export default function FallingField({
+  perTorro,
+  onTap,
+}: {
+  perTorro: number;
+  onTap: (good: boolean) => void;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const onTapRef = useRef(onTap);
   useEffect(() => {
@@ -68,10 +68,11 @@ export default function FallingField({ onTap }: { onTap: (good: boolean) => void
     let width = 0;
     let height = 0;
     let radius = 0;
-    let items: Item[] = [];
+    let pieces: Piece[] = [];
     let pops: Pop[] = [];
     let elapsed = 0;
     let untilNext = 0;
+    let slimy = 0;
     let last = performance.now();
     let frame = 0;
 
@@ -79,7 +80,7 @@ export default function FallingField({ onTap }: { onTap: (good: boolean) => void
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       width = canvas.clientWidth;
       height = canvas.clientHeight;
-      radius = Math.max(28, Math.min(44, Math.min(width, height) * 0.085));
+      radius = Math.max(44, Math.min(72, Math.min(width, height) * 0.14));
       canvas.width = width * dpr;
       canvas.height = height * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -94,38 +95,42 @@ export default function FallingField({ onTap }: { onTap: (good: boolean) => void
       last = now;
       elapsed += dt;
       untilNext -= dt;
-      const ramp = Math.min(1, elapsed / RAMP_SECONDS);
+      slimy = Math.max(0, slimy - dt);
 
       if (untilNext <= 0) {
-        untilNext = 0.8 - 0.3 * ramp;
-        const margin = radius * 1.3;
-        items.push({
-          kind: Math.random() < ARENGADA_CHANCE ? "arengada" : "torro",
-          x: margin + Math.random() * Math.max(0, width - margin * 2),
-          y: -radius,
-          speed: height * (0.28 + 0.27 * ramp) * (0.85 + Math.random() * 0.3),
-          tilt: (Math.random() - 0.5) * 0.9,
-        });
+        untilNext = gapAt(elapsed);
+        pieces.push(...spawnBunch(width, height, radius, elapsed));
       }
 
       ctx.clearRect(0, 0, width, height);
-      for (const item of items) {
-        item.y += item.speed * dt;
+      for (const piece of pieces) {
+        movePiece(piece, dt);
         ctx.save();
-        ctx.translate(item.x, item.y);
-        ctx.rotate(item.tilt);
-        (item.kind === "torro" ? drawTorro : drawArengada)(ctx, radius);
+        ctx.translate(piece.x, piece.y);
+        ctx.rotate(piece.tilt);
+        // Turning over: narrows to an edge, then opens as an arengada.
+        ctx.scale(Math.max(0.06, Math.abs(Math.cos(piece.turn * Math.PI))), 1);
+        (piece.kind === "torro" ? drawTorro : drawArengada)(ctx, radius);
         ctx.restore();
       }
-      items = items.filter((item) => item.y < height + radius);
+      pieces = pieces.filter((piece) => piece.y < height + radius * 1.5);
 
       ctx.textAlign = "center";
-      ctx.font = `700 ${radius * 0.9}px sans-serif`;
+      if (slimy > 0) {
+        ctx.fillStyle = "rgba(140, 35, 24, 0.55)";
+        ctx.fillRect(0, 0, width, height);
+        ctx.fillStyle = "#fff3dc";
+        ctx.font = `${getComputedStyle(canvas).fontWeight} ${width * 0.17}px ${getComputedStyle(canvas).fontFamily}`;
+        ctx.fillText("Ecs!", width / 2, height / 2);
+      }
+
+      ctx.font = `700 ${radius * 0.7}px sans-serif`;
       for (const pop of pops) {
         pop.age += dt;
         ctx.globalAlpha = Math.max(0, 1 - pop.age / 0.6);
-        ctx.fillStyle = pop.good ? "#ffe29a" : "#ff8d82";
-        ctx.fillText(pop.good ? "+5" : "−5", pop.x, pop.y - pop.age * 90);
+        ctx.fillStyle = pop.good ? "#ffe29a" : "#ffffff";
+        const text = pop.good ? `+${perTorro}` : `−${perTorro * TORRONS_PER_ARENGADA}`;
+        ctx.fillText(text, pop.x, pop.y - pop.age * 90);
       }
       ctx.globalAlpha = 1;
       pops = pops.filter((pop) => pop.age < 0.6);
@@ -135,23 +140,14 @@ export default function FallingField({ onTap }: { onTap: (good: boolean) => void
 
     const tap = (event: PointerEvent) => {
       event.preventDefault();
+      if (slimy > 0) return;
       const box = canvas.getBoundingClientRect();
-      const x = event.clientX - box.left;
-      const y = event.clientY - box.top;
-      // The nearest piece under the finger, with some slack for moving targets.
-      let hit = -1;
-      let best = radius * 1.45;
-      items.forEach((item, i) => {
-        const distance = Math.hypot(item.x - x, item.y - y);
-        if (distance < best) {
-          best = distance;
-          hit = i;
-        }
-      });
+      const hit = pieceAt(pieces, event.clientX - box.left, event.clientY - box.top, radius);
       if (hit < 0) return;
-      const [item] = items.splice(hit, 1);
-      const good = item.kind === "torro";
-      pops.push({ x: item.x, y: item.y, good, age: 0 });
+      const [piece] = pieces.splice(hit, 1);
+      const good = piece.kind === "torro";
+      if (!good) slimy = SLIMY_SECONDS;
+      pops.push({ x: piece.x, y: piece.y, good, age: 0 });
       navigator.vibrate?.(good ? 15 : [60, 40, 60]);
       onTapRef.current(good);
     };
@@ -162,7 +158,7 @@ export default function FallingField({ onTap }: { onTap: (good: boolean) => void
       observer.disconnect();
       canvas.removeEventListener("pointerdown", tap);
     };
-  }, []);
+  }, [perTorro]);
 
   return <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none" />;
 }

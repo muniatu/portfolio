@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
 import QR from "@/components/talk/QR";
 import {
-  PLAYERS, POINTS_PER_CATCH, ROOM, SONG_WORDS, lettersOf, stackOf, type GameState,
+  PLAYERS, ROOM, SONG_WORDS, lettersOf, stackOf, type GameState,
 } from "@/lib/tio/game";
+import { BUTTON, QUIET_BUTTON } from "./buttons";
 import Snow from "./Snow";
 import Tio from "./Tio";
 import { useTio } from "./use-tio";
@@ -81,16 +83,13 @@ function Stacks({ state }: { state: GameState }) {
           </div>
           <div className="mt-[0.8vh] w-full rounded-md px-2 py-[0.6vh] text-center text-[min(1.7vw,3vh)] leading-tight" style={{ background: color, color: "#231108" }}>
             <span className="block truncate">{name}</span>
-            <span className="tabular-nums">{counts[i] * POINTS_PER_CATCH}</span>
+            <span className="tabular-nums">{counts[i] * state.perTorro}</span>
           </div>
         </div>
       ))}
     </div>
   );
 }
-
-const BUTTON =
-  "rounded-lg bg-[#ffc53d] px-[2.4vw] py-[1.4vh] text-[min(2.4vw,4.4vh)] text-[#231108] transition-transform hover:scale-[1.03] active:scale-95 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-white";
 
 /** Where the phones go: this page's address, or the Wi-Fi one on localhost. */
 function phoneOrigin(lanHost: string | null) {
@@ -176,15 +175,20 @@ export default function TvScreen({ lanHost }: { lanHost: string | null }) {
           <Song letters={letters} />
           <div className="mt-[2vh] grid min-h-0 flex-1 grid-cols-[1fr_2.4fr] items-end gap-[4vw]">
             <div className="flex flex-col items-center gap-[2vh]">
-              <Tio happy={phase === "done"} className="max-h-[32vh] w-full" />
+              <Tio happy={phase === "done"} className="max-h-[28vh] w-full" />
               {phase === "done" ? (
-                <button type="button" className={BUTTON} onClick={() => press("reset")}>
-                  Torna a jugar
-                </button>
+                <>
+                  <button type="button" className={BUTTON} onClick={() => press("reset")}>
+                    Torna a jugar
+                  </button>
+                  <Link href={`/tio/${ROOM}/final`} className={QUIET_BUTTON}>
+                    Resultats finals
+                  </Link>
+                </>
               ) : (
                 <button
                   type="button"
-                  className="rounded-lg border-2 border-current px-[1.4vw] py-[0.8vh] text-[min(1.5vw,2.8vh)] opacity-70 transition-opacity hover:opacity-100 focus-visible:opacity-100"
+                  className={QUIET_BUTTON}
                   onClick={() => press("reset")}
                 >
                   Torna als codis QR

@@ -29,9 +29,18 @@ export const SONG = [
 /** The last word of the song, and the prize. */
 export const FINAL_WORD = "BONS";
 
-/** What one torró adds, and what one arengada takes away. */
-export const POINTS_PER_CATCH = 5;
 export const POINTS_PER_LETTER = 10;
+
+/** One arengada costs this many torrons. */
+export const TORRONS_PER_ARENGADA = 2;
+
+/**
+ * What one torró is worth. The fewer people play, the more it counts, so
+ * the song lasts about as long for one person as for four.
+ */
+const TORRO_POINTS = [8, 4, 3, 2];
+export const torroPointsFor = (people: number) =>
+  TORRO_POINTS[Math.min(Math.max(people, 1), TORRO_POINTS.length) - 1];
 
 const isLetter = (char: string) => /\p{L}/u.test(char);
 
@@ -61,37 +70,107 @@ export type PlayerScore = { good: number; bad: number; joined: boolean };
 export type GameState = {
   round: number;
   phase: "lobby" | "playing" | "done";
+  /** Points for one torró, fixed when the game starts. */
+  perTorro: number;
   players: PlayerScore[];
+  /** Finished minigames, for the overall scores. */
+  games: MinigameResult[];
 };
 
-/** Torrons on a player's stack: each arengada takes one off, never below zero. */
+/** Torrons on a player's stack: each arengada takes some off, never below zero. */
 export const stackOf = ({ good, bad }: { good: number; bad: number }) =>
-  Math.max(0, good - bad);
+  Math.max(0, good - bad * TORRONS_PER_ARENGADA);
 
-export const pointsOf = (players: PlayerScore[]) =>
-  players.reduce((sum, player) => sum + stackOf(player) * POINTS_PER_CATCH, 0);
+export const pointsOf = (players: PlayerScore[], perTorro: number) =>
+  players.reduce((sum, player) => sum + stackOf(player) * perTorro, 0);
 
 export function lettersOf(state: GameState): number {
   if (state.phase === "done") return TOTAL_LETTERS;
-  return Math.min(TOTAL_LETTERS, Math.floor(pointsOf(state.players) / POINTS_PER_LETTER));
+  return Math.min(TOTAL_LETTERS, Math.floor(pointsOf(state.players, state.perTorro) / POINTS_PER_LETTER));
+}
+
+/** 1r, 2n, 3r, 4t. */
+export const ORDINALS = ["1r", "2n", "3r", "4t"];
+
+/** One finished minigame, with one entry per player. */
+export type MinigameResult = {
+  name: string;
+  scores: { points: number; bad: number; played: boolean }[];
+};
+
+export type Place = { player: number; points: number; place: number; last: boolean };
+
+/**
+ * The overall ranking: every minigame's points added up, best first, for
+ * everyone who played at least one. On equal points, whoever made more
+ * mistakes is behind; if that is equal too, they share the place.
+ */
+export function rankingOf(games: MinigameResult[]): Place[] {
+  const rows = PLAYERS.map((_, i) => {
+    const mine = games.map((game) => game.scores[i]);
+    return {
+      player: i + 1,
+      played: mine.some((score) => score.played),
+      points: mine.reduce((sum, score) => sum + score.points, 0),
+      bad: mine.reduce((sum, score) => sum + score.bad, 0),
+    };
+  })
+    .filter((row) => row.played)
+    .sort((a, b) => b.points - a.points || a.bad - b.bad);
+  const same = (a: (typeof rows)[number], b: (typeof rows)[number]) =>
+    a.points === b.points && a.bad === b.bad;
+  return rows.map((row) => ({
+    player: row.player,
+    points: row.points,
+    place: rows.findIndex((other) => same(other, row)) + 1,
+    last: rows.length > 1 && same(row, rows[rows.length - 1]),
+  }));
 }
 
 /** One Redis hash holds every round; a new round just reads new fields. */
 export const HASH = `tio:${ROOM}`;
 export const fieldFor = (round: number, name: string) => `r${round}:${name}`;
 
-export function readState(raw: Record<string, string>): GameState {
-  const num = (field: string) => Number(raw[field]) || 0;
-  const round = num("round");
+const num = (raw: Record<string, string>, field: string) => Number(raw[field]) || 0;
+
+function readRound(raw: Record<string, string>, round: number) {
   const players = PLAYERS.map((_, i) => ({
-    good: num(fieldFor(round, `good${i + 1}`)),
-    bad: num(fieldFor(round, `bad${i + 1}`)),
-    joined: num(fieldFor(round, `join${i + 1}`)) > 0,
+    good: num(raw, fieldFor(round, `good${i + 1}`)),
+    bad: num(raw, fieldFor(round, `bad${i + 1}`)),
+    joined: num(raw, fieldFor(round, `join${i + 1}`)) > 0,
   }));
+  // `start` holds how many people were in when the game began.
+  const people = num(raw, fieldFor(round, "start"));
+  const perTorro = torroPointsFor(people || PLAYERS.length);
   // `done` is stored so a late arengada cannot take the ending back.
-  const done = num(fieldFor(round, "done")) > 0 || pointsOf(players) >= TARGET_POINTS;
-  const started = num(fieldFor(round, "start")) > 0;
-  return { round, phase: done ? "done" : started ? "playing" : "lobby", players };
+  const done =
+    num(raw, fieldFor(round, "done")) > 0 || pointsOf(players, perTorro) >= TARGET_POINTS;
+  const phase: GameState["phase"] = done ? "done" : people > 0 ? "playing" : "lobby";
+  return { round, phase, perTorro, players };
+}
+
+/** The finished minigames. Replaying one replaces its score, never adds to it. */
+function readGames(raw: Record<string, string>, round: number): MinigameResult[] {
+  for (let n = round; n >= 0; n--) {
+    const { phase, players, perTorro } = readRound(raw, n);
+    if (phase !== "done") continue;
+    return [
+      {
+        name: FINAL_WORD,
+        scores: players.map((score) => ({
+          points: stackOf(score) * perTorro,
+          bad: score.bad,
+          played: score.joined || score.good > 0 || score.bad > 0,
+        })),
+      },
+    ];
+  }
+  return [];
+}
+
+export function readState(raw: Record<string, string>): GameState {
+  const round = num(raw, "round");
+  return { ...readRound(raw, round), games: readGames(raw, round) };
 }
 
 /** The most catches of one kind a phone can report in one message. */
