@@ -8,8 +8,8 @@ import {
   batchFields, dolentsField, dolentsResult, parseDolents, readDolents, type DolentsAction,
 } from "@/lib/tio/dolents";
 import {
-  canGuess, enigmaField, enigmaResult, packGuess, parseEnigma, readEnigma,
-  type EnigmaAction,
+  canGuess, enigmaField, enigmaResult, packGuess, parseEnigma, readEnigma, roundField,
+  type EnigmaAction, type EnigmaId,
 } from "@/lib/tio/enigma";
 import {
   nordoestField, nordoestResult, packPick, parseNordoest, readNordoest, type NordoestAction,
@@ -26,6 +26,8 @@ const NO_STORE = { "Cache-Control": "no-store" };
 const fail = (error: string, status: number) =>
   NextResponse.json({ error }, { status, headers: NO_STORE });
 
+const isEnigma = (game: CurrentGame): game is EnigmaId => game === "enigma" || game === "enigma2";
+
 /** One game's state, plus what every screen needs: the game on the TV. */
 function answer(raw: Raw, game: CurrentGame) {
   const current = CURRENT_GAMES[Number(raw[CURRENT_FIELD]) || 0] ?? "bons";
@@ -36,8 +38,8 @@ function answer(raw: Raw, game: CurrentGame) {
   if (game === "dolents") {
     return NextResponse.json({ ...readDolents(raw), current }, { headers: NO_STORE });
   }
-  if (game === "enigma") {
-    return NextResponse.json({ ...readEnigma(raw, now), current }, { headers: NO_STORE });
+  if (isEnigma(game)) {
+    return NextResponse.json({ ...readEnigma(raw, now, game), current }, { headers: NO_STORE });
   }
   if (game === "nordoest") {
     return NextResponse.json({ ...readNordoest(raw, now), current }, { headers: NO_STORE });
@@ -47,9 +49,10 @@ function answer(raw: Raw, game: CurrentGame) {
   const games = [
     ...state.games,
     ...dolentsResult(raw),
-    ...enigmaResult(raw, now),
+    ...enigmaResult(raw, now, "enigma"),
     ...tabernaResult(raw, now),
     ...nordoestResult(raw, now),
+    ...enigmaResult(raw, now, "enigma2"),
   ];
   return NextResponse.json({ ...state, games, current }, { headers: NO_STORE });
 }
@@ -120,20 +123,20 @@ async function playDolents(raw: Raw, action: DolentsAction) {
   }
 }
 
-async function playEnigma(raw: Raw, action: EnigmaAction) {
+async function playEnigma(raw: Raw, action: EnigmaAction, id: EnigmaId) {
   const now = Date.now();
-  const state = readEnigma(raw, now);
+  const state = readEnigma(raw, now, id);
   if (action.round !== state.round) return;
-  const mark = (name: string, value = now) => stamp(raw, enigmaField(state.round, name), value);
+  const mark = (name: string, value = now) => stamp(raw, enigmaField(id, state.round, name), value);
 
-  if (action.type === "reset") await add(raw, "e:round");
+  if (action.type === "reset") await add(raw, roundField(id));
   else if (action.type === "start") await mark("start");
   else if (action.type === "skip") await mark("done");
   else if (action.type === "join") await mark(`join${action.player}`);
   else if (action.type === "pass") {
     // Only the turn on screen, so a double press does not skip two people.
     if (state.turn === action.player) {
-      await add(raw, enigmaField(state.round, `pass${state.guesses.length}`));
+      await add(raw, enigmaField(id, state.round, `pass${state.guesses.length}`));
     }
   } else if (canGuess(state, action.player, action.letter)) {
     await mark(`g${state.guesses.length}`, packGuess(now, action.player, action.letter));
@@ -169,7 +172,7 @@ function isForeign(req: Request) {
 }
 
 /**
- * GET /api/tio, or /api/tio?game=taberna, dolents, enigma or nordoest
+ * GET /api/tio, or /api/tio?game=taberna, dolents, enigma, nordoest or enigma2
  *
  * The games share this file and one hash, so in development they also share
  * the in-memory store.
@@ -197,7 +200,7 @@ export async function POST(req: Request) {
   const taberna = !show && game === "taberna" ? parseTaberna(body) : null;
   const bons = !show && game === "bons" ? parseAction(body) : null;
   const dolents = !show && game === "dolents" ? parseDolents(body) : null;
-  const enigma = !show && game === "enigma" ? parseEnigma(body) : null;
+  const enigma = !show && isEnigma(game) ? parseEnigma(body) : null;
   const nordoest = !show && game === "nordoest" ? parseNordoest(body) : null;
   if (!show && !taberna && !dolents && !enigma && !nordoest && !bons) return fail("bad action", 400);
 
@@ -210,7 +213,7 @@ export async function POST(req: Request) {
     }
     if (taberna) await playTaberna(raw, taberna);
     if (dolents) await playDolents(raw, dolents);
-    if (enigma) await playEnigma(raw, enigma);
+    if (enigma && isEnigma(game)) await playEnigma(raw, enigma, game);
     if (nordoest) await playNordoest(raw, nordoest);
     if (bons) await playBons(raw, bons);
     return answer(raw, game);

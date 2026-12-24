@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import {
-  ENIGMA_QUESTION, ENIGMA_TITLE, LIVES, type EnigmaState,
+  ENIGMA_QUESTION, LIVES, PUZZLES, type EnigmaId, type EnigmaState,
 } from "@/lib/tio/enigma";
 import { PLAYERS, ROOM } from "@/lib/tio/game";
 import { BUTTON, QUIET_BUTTON } from "./buttons";
@@ -14,9 +14,15 @@ import TvFrame from "./TvFrame";
 import { SCALE, useBells } from "./use-bells";
 import { useTio } from "./use-tio";
 
+/** Where each hangman leads. */
+const NEXT = {
+  enigma: { path: "apat", label: "Següent joc" },
+  enigma2: { path: "final", label: "Resultats finals" },
+};
+
 /** The title card and its hangman. It starts by itself: everyone is already in. */
-export default function EnigmaTv() {
-  const { state, offline, send } = useTio<EnigmaState>("enigma", 600);
+export default function EnigmaTv({ id }: { id: EnigmaId }) {
+  const { state, offline, send } = useTio<EnigmaState>(id, 600);
   const { unlock, bells } = useBells();
   const started = useRef(-1);
   const heard = useRef<string | null>(null);
@@ -29,10 +35,10 @@ export default function EnigmaTv() {
 
   // And once they are coming, opens it.
   useEffect(() => {
-    if (state?.phase !== "lobby" || state.current !== "enigma" || started.current === state.round) return;
+    if (state?.phase !== "lobby" || state.current !== id || started.current === state.round) return;
     started.current = state.round;
     send({ type: "start", round: state.round });
-  }, [state, send]);
+  }, [state, send, id]);
 
   const phase = state?.phase;
   const guesses = state?.guesses;
@@ -65,16 +71,16 @@ export default function EnigmaTv() {
           <div className="flex items-center gap-[2.5vw]">
             <Tio happy={done && state.solved} className="h-[20vh]" />
             <div>
-              <h1 className="text-[min(6.4vw,12vh)] leading-none text-[#ffc53d]">{ENIGMA_TITLE}</h1>
+              <h1 className="text-[min(6.4vw,12vh)] leading-none text-[#ffc53d]">{PUZZLES[id].title}</h1>
               <p className="mt-[1.4vh] text-[min(3.2vw,6vh)] leading-tight">{line}</p>
             </div>
           </div>
-          <HangmanWords state={state} className="text-[min(6.6vw,13vh)]" />
+          <HangmanWords id={id} state={state} className="text-[min(6.6vw,13vh)]" />
           <Lives lives={state.lives} total={LIVES} className="h-[3.4vh] w-[5vw]" />
           <div className="flex w-full flex-col items-center gap-[2vh]">
             {done ? (
               <div className="flex items-center gap-[1.4vw]">
-                <Link href={`/tio/${ROOM}/apat`} className={BUTTON}>Següent joc</Link>
+                <Link href={`/tio/${ROOM}/${NEXT[id].path}`} className={BUTTON}>{NEXT[id].label}</Link>
                 <button type="button" className={QUIET_BUTTON} onClick={() => send({ type: "reset", round: state.round })}>
                   Torna a jugar
                 </button>

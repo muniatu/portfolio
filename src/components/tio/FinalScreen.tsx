@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ORDINALS, PLAYERS, ROOM, rankingOf, type GameState } from "@/lib/tio/game";
+import { ORDINALS, PLAYERS, ROOM, rankingOf, type GameState, type MinigameResult } from "@/lib/tio/game";
 import { BUTTON, QUIET_BUTTON } from "./buttons";
 import Snow from "./Snow";
 import Tio from "./Tio";
@@ -11,10 +11,55 @@ import { useTio } from "./use-tio";
 /** Time to watch each minigame's points land. */
 const STEP_MS = 2200;
 
+/** "MONTSE I PERE", in capitals like the rest of the sentence. */
+const listed = (names: string[]) => new Intl.ListFormat("ca").format(names).toUpperCase();
+
+/** Every score of every game, with the losers' columns lit up. */
+function ScoreTable({ games, ranking }: { games: MinigameResult[]; ranking: ReturnType<typeof rankingOf> }) {
+  const rows = PLAYERS.map((_, i) => ranking.find((row) => row.player === i + 1));
+  const cell = (i: number) =>
+    `px-[1vw] text-center tabular-nums ${rows[i]?.last ? "bg-[#ffc53d] text-[#231108]" : "opacity-75"}`;
+
+  return (
+    <div className="flex min-h-0 w-full flex-1 items-center">
+      <table className="w-full table-fixed border-separate border-spacing-x-[0.8vw] border-spacing-y-0 text-[min(2.3vw,4.2vh)] leading-[1.55]">
+        <thead>
+          <tr>
+            <td className="w-[30%]" />
+            {PLAYERS.map(({ name, color }, i) => (
+              <th key={name} scope="col" className={`rounded-t-lg pt-[1vh] font-normal ${cell(i)}`} style={rows[i]?.last ? undefined : { color }}>
+                {name}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {games.map((game) => (
+            <tr key={game.name}>
+              <th scope="row" className="truncate text-left text-[0.8em] font-normal">{game.name}</th>
+              {game.scores.map((score, i) => (
+                <td key={i} className={cell(i)}>{score.played ? score.points : "-"}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr className="text-[1.5em]">
+            <th scope="row" className="text-left font-normal">TOTAL</th>
+            {rows.map((row, i) => (
+              <td key={i} className={`rounded-b-lg pb-[1vh] ${cell(i)}`}>{row?.points ?? "-"}</td>
+            ))}
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  );
+}
+
 /**
  * The overall scores, Mario Party style. Nothing shows until the button is
  * pressed; then each minigame stacks its points, the places appear, and
- * last of all, who pays for the wine.
+ * last of all, every score and who pays for the wine.
  */
 export default function FinalScreen() {
   const { state, offline } = useTio<GameState>("bons", 3000);
@@ -37,13 +82,13 @@ export default function FinalScreen() {
   let headline = "Resultats finals";
   if (step > 0 && step < placesStep) headline = games[step - 1].name;
   if (step >= wineStep && losers.length > 0) {
-    headline = `🍷 ${new Intl.ListFormat("ca").format(losers)} ${losers.length > 1 ? "paguen" : "paga"} el vi!`;
+    headline = `HO SENTO ${listed(losers)}, ${losers.length > 1 ? "HEU PERDUT I US TOCA" : "HAS PERDUT I ET TOCA"} PAGAR EL VI`;
   }
 
   return (
     <div className="relative isolate flex h-[100svh] flex-col items-center overflow-hidden px-[6vw] py-[4vh]">
       <Snow />
-      <h1 aria-live="polite" className="text-center text-[min(5.6vw,10vh)] leading-tight">
+      <h1 aria-live="polite" className={`text-balance text-center leading-tight ${step >= wineStep ? "text-[min(4.6vw,8.2vh)] text-[#ffc53d]" : "text-[min(5.6vw,10vh)]"}`}>
         {headline}
       </h1>
 
@@ -60,6 +105,8 @@ export default function FinalScreen() {
           )}
           <Link href={`/tio/${ROOM}`} className={QUIET_BUTTON}>Torna al joc</Link>
         </div>
+      ) : step >= wineStep ? (
+        <ScoreTable games={games} ranking={ranking} />
       ) : (
         <div className="mt-[3vh] grid min-h-0 w-full flex-1 grid-cols-4 gap-[3vw]">
           {PLAYERS.map(({ name, color }, i) => {

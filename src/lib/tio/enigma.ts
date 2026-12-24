@@ -1,5 +1,5 @@
 /**
- * The round after BONS and DOLENTS: what could the two words mean together?
+ * The rounds after each pair of words: what could the two mean together?
  * A hangman everyone solves together. They take turns to pick a letter, and
  * the others help out loud. Rules and state only.
  *
@@ -7,9 +7,14 @@
  */
 import type { MinigameResult } from "./game";
 
-export const ENIGMA_TITLE = "BONS I DOLENTS";
+/** Both hangmen. `prefix` keeps their fields apart in the shared hash. */
+export const PUZZLES = {
+  enigma: { prefix: "e", title: "BONS I DOLENTS", answer: "OBRA DE TEATRE" },
+  enigma2: { prefix: "f", title: "TABERNA NORDOEST", answer: "UN BON DINAR" },
+};
+export type EnigmaId = keyof typeof PUZZLES;
+
 export const ENIGMA_QUESTION = "Què podria ser això?";
-export const ENIGMA_ANSWER = "OBRA DE TEATRE";
 export const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
 /** Wrong letters the group can afford. */
@@ -24,7 +29,8 @@ export const READY_MS = 5_000;
 
 const PLAYERS = [1, 2, 3, 4];
 
-export const hitsOf = (letter: string) => [...ENIGMA_ANSWER].filter((c) => c === letter).length;
+export const hitsOf = (id: EnigmaId, letter: string) =>
+  [...PUZZLES[id].answer].filter((c) => c === letter).length;
 
 export type Guess = { player: number; letter: string; hits: number };
 
@@ -40,15 +46,22 @@ export type EnigmaState = {
   points: number[];
 };
 
-export const enigmaField = (round: number, name: string) => `e${round}:${name}`;
+export const enigmaField = (id: EnigmaId, round: number, name: string) =>
+  `${PUZZLES[id].prefix}${round}:${name}`;
+export const roundField = (id: EnigmaId) => `${PUZZLES[id].prefix}:round`;
 const num = (raw: Record<string, string>, field: string) => Number(raw[field]) || 0;
 
 /** Moment, player and letter in one number, so each turn is written once. */
 export const packGuess = (now: number, player: number, letter: string) =>
   now * 1000 + player * 100 + ALPHABET.indexOf(letter);
 
-function readRound(raw: Record<string, string>, round: number, now: number): EnigmaState {
-  const get = (name: string) => num(raw, enigmaField(round, name));
+function readRound(
+  raw: Record<string, string>,
+  round: number,
+  now: number,
+  id: EnigmaId,
+): EnigmaState {
+  const get = (name: string) => num(raw, enigmaField(id, round, name));
   const start = get("start");
   const joined = PLAYERS.map((p) => get(`join${p}`) > 0);
   const points = PLAYERS.map(() => 0);
@@ -58,14 +71,14 @@ function readRound(raw: Record<string, string>, round: number, now: number): Eni
   for (let packed = get("g0"); packed > 0; packed = get(`g${guesses.length}`)) {
     const player = Math.floor((packed % 1000) / 100);
     const letter = ALPHABET[packed % 100];
-    const hits = hitsOf(letter);
+    const hits = hitsOf(id, letter);
     guesses.push({ player, letter, hits });
     points[player - 1] += hits * LETTER_POINTS;
   }
 
   const lives = Math.max(0, LIVES - guesses.filter((g) => g.hits === 0).length);
   const found = new Set(guesses.map((g) => g.letter));
-  const solved = [...ENIGMA_ANSWER].every((c) => c === " " || found.has(c));
+  const solved = [...PUZZLES[id].answer].every((c) => c === " " || found.has(c));
   if (solved) joined.forEach((is, i) => { if (is) points[i] += SOLVED_POINTS; });
 
   const base = { round, guesses, lives, solved, joined, points, turn: null };
@@ -82,8 +95,8 @@ function readRound(raw: Record<string, string>, round: number, now: number): Eni
   return { ...base, phase: "guess", turn: order[(following + passed) % order.length] };
 }
 
-export const readEnigma = (raw: Record<string, string>, now: number) =>
-  readRound(raw, num(raw, "e:round"), now);
+export const readEnigma = (raw: Record<string, string>, now: number, id: EnigmaId) =>
+  readRound(raw, num(raw, roundField(id)), now, id);
 
 /** It is this person's turn, and nobody has tried the letter. */
 export const canGuess = (state: EnigmaState, player: number, letter: string) =>
@@ -92,13 +105,17 @@ export const canGuess = (state: EnigmaState, player: number, letter: string) =>
   !state.guesses.some((guess) => guess.letter === letter);
 
 /** The last finished round, for the overall scores. */
-export function enigmaResult(raw: Record<string, string>, now: number): MinigameResult[] {
-  for (let round = num(raw, "e:round"); round >= 0; round--) {
-    const { phase, points, joined } = readRound(raw, round, now);
+export function enigmaResult(
+  raw: Record<string, string>,
+  now: number,
+  id: EnigmaId,
+): MinigameResult[] {
+  for (let round = num(raw, roundField(id)); round >= 0; round--) {
+    const { phase, points, joined } = readRound(raw, round, now, id);
     if (phase !== "done") continue;
     return [
       {
-        name: ENIGMA_TITLE,
+        name: PUZZLES[id].title,
         scores: points.map((total, i) => ({ points: total, bad: 0, played: joined[i] || total > 0 })),
       },
     ];

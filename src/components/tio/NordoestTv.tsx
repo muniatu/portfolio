@@ -164,7 +164,7 @@ export default function NordoestTv({ lanHost }: { lanHost: string | null }) {
             <Word found={LETTER_ORDER.slice(0, walked)} />
             {done && (
               <div className="flex items-center gap-[1.4vw]">
-                <Link href={`/tio/${ROOM}/final`} className={BUTTON}>Resultats finals</Link>
+                <Link href={`/tio/${ROOM}/enigma2`} className={BUTTON}>Següent</Link>
                 <button type="button" className={QUIET_BUTTON} onClick={() => press("reset")}>
                   Torna a jugar
                 </button>

@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
-  ALPHABET, ENIGMA_ANSWER, ENIGMA_QUESTION, ENIGMA_TITLE, LIVES, hitsOf,
-  type EnigmaAction, type EnigmaState,
+  ALPHABET, ENIGMA_QUESTION, LIVES, PUZZLES, hitsOf,
+  type EnigmaAction, type EnigmaId, type EnigmaState,
 } from "@/lib/tio/enigma";
 import { PLAYERS, type CurrentGame } from "@/lib/tio/game";
 import HangmanWords, { Lives } from "./HangmanWords";
@@ -11,9 +11,11 @@ import PhoneFrame, { PhoneMessage } from "./PhoneFrame";
 import { useTio } from "./use-tio";
 
 export default function EnigmaPhone({
+  id = "enigma",
   player,
   onCurrent,
 }: {
+  id?: EnigmaId;
   player: number;
   onCurrent: (game: CurrentGame) => void;
 }) {
@@ -22,7 +24,7 @@ export default function EnigmaPhone({
       state.joined[player - 1] ? null : { type: "join", round: state.round, player },
     [player],
   );
-  const { state, offline, send } = useTio<EnigmaState, EnigmaAction>("enigma", 600, next);
+  const { state, offline, send } = useTio<EnigmaState, EnigmaAction>(id, 600, next);
   /** The turn already used here, so a second tap does nothing. */
   const [used, setUsed] = useState("");
 
@@ -34,7 +36,7 @@ export default function EnigmaPhone({
     return (
       <PhoneFrame player={player} points={null} offline={offline}>
         <PhoneMessage>
-          <p className="text-4xl leading-tight text-[#ffc53d]">{ENIGMA_TITLE}</p>
+          <p className="text-4xl leading-tight text-[#ffc53d]">{PUZZLES[id].title}</p>
           <p className="text-2xl">{ENIGMA_QUESTION}</p>
           <p className="text-xl leading-snug">Trieu una lletra cadascú, per torns. Ajudeu-vos!</p>
         </PhoneMessage>
@@ -49,7 +51,7 @@ export default function EnigmaPhone({
       <PhoneFrame player={player} points={null} offline={offline}>
         <PhoneMessage>
           <p className="text-2xl">{state.solved ? "L'heu trobada!" : "Era..."}</p>
-          <p className="text-5xl leading-tight text-[#ffc53d]">{ENIGMA_ANSWER}</p>
+          <p className="text-5xl leading-tight text-[#ffc53d]">{PUZZLES[id].answer}</p>
           <p className="text-2xl">Has fet {points} punts</p>
         </PhoneMessage>
       </PhoneFrame>
@@ -67,7 +69,7 @@ export default function EnigmaPhone({
           <p className="text-3xl leading-tight">
             {mine ? "Et toca! Tria una lletra" : turn ? `Tria ${PLAYERS[turn - 1].name}. Ajudeu!` : "Un moment..."}
           </p>
-          <HangmanWords state={state} className="text-[1.7rem]" />
+          <HangmanWords id={id} state={state} className="text-[1.7rem]" />
           <Lives lives={state.lives} total={LIVES} className="h-4 w-8" />
           <p role="status" className="min-h-7 text-lg">
             {last &&
@@ -79,7 +81,7 @@ export default function EnigmaPhone({
         <div className="grid grid-cols-6 gap-1.5">
           {[...ALPHABET].map((letter) => {
             const tried = guesses.some((guess) => guess.letter === letter);
-            const right = tried && hitsOf(letter) > 0;
+            const right = tried && hitsOf(id, letter) > 0;
             return (
               <button
                 key={letter}

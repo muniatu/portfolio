@@ -9,7 +9,7 @@ const VIDEO = "mcdecGvR1kg";
 const PLAYER = `https://www.youtube.com/embed/${VIDEO}?autoplay=1&loop=1&playlist=${VIDEO}&playsinline=1&rel=0`;
 
 /** The TV's screens. Phones and the test page stay quiet. */
-const TV_PATHS = ["", "/regals", "/enigma", "/apat", "/cami", "/final"].map((path) => `/tio/${ROOM}${path}`);
+const TV_PATHS = ["", "/regals", "/enigma", "/apat", "/cami", "/enigma2", "/final"].map((path) => `/tio/${ROOM}${path}`);
 
 /**
  * Carols by the fire, off until someone presses the button. It lives in the
