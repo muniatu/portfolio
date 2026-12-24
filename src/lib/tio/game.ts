@@ -127,8 +127,8 @@ export function rankingOf(games: MinigameResult[]): Place[] {
 }
 
 /** Which game is on the TV. Phones follow it, so nobody scans twice. */
-export type CurrentGame = "bons" | "taberna" | "dolents";
-export const CURRENT_GAMES: CurrentGame[] = ["bons", "taberna", "dolents"];
+export type CurrentGame = "bons" | "taberna" | "dolents" | "enigma";
+export const CURRENT_GAMES: CurrentGame[] = ["bons", "taberna", "dolents", "enigma"];
 export const CURRENT_FIELD = "current";
 
 /** One Redis hash holds every round; a new round just reads new fields. */

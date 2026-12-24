@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { PLAYERS, ROOM } from "@/lib/tio/game";
+import { ROOM } from "@/lib/tio/game";
 import { HIDDEN, HINT_MS, MENU, ORDER, type TabernaState } from "@/lib/tio/taberna";
 import { BUTTON, QUIET_BUTTON } from "./buttons";
 import Lobby from "./Lobby";
+import PlayerChips from "./PlayerChips";
 import Tio from "./Tio";
 import TvFrame from "./TvFrame";
 import { SCALE, useBells } from "./use-bells";
@@ -27,25 +28,6 @@ function Menu({ found, latest }: { found: number[]; latest: number | null }) {
           </li>
         ))}
       </ol>
-    </div>
-  );
-}
-
-function Scores({ state }: { state: TabernaState }) {
-  const answering = state.phase === "word" || state.phase === "hunt";
-  return (
-    <div className="grid grid-cols-4 gap-[1vw]">
-      {PLAYERS.map(({ name, color }, i) => (
-        <div
-          key={name}
-          className="rounded-md px-2 py-[0.8vh] text-center text-[min(1.6vw,2.9vh)] leading-tight"
-          style={{ background: color, color: "#231108" }}
-        >
-          <span className="block truncate">{name}</span>
-          <span className="block tabular-nums">{state.points[i]}</span>
-          <span className="block">{answering ? (state.solved[i] ? "Fet!" : "...") : "\u00a0"}</span>
-        </div>
-      ))}
     </div>
   );
 }
@@ -135,7 +117,7 @@ export default function TabernaTv({ lanHost }: { lanHost: string | null }) {
                 <Tio happy className="h-[24vh]" />
                 <p className="text-[min(7vw,13vh)] leading-none text-[#ffc53d]">{HIDDEN}</p>
                 <div className="flex items-center gap-[1.4vw]">
-                  <Link href={`/tio/${ROOM}/regals`} className={BUTTON}>Següent joc</Link>
+                  <Link href={`/tio/${ROOM}/final`} className={BUTTON}>Resultats finals</Link>
                   <button type="button" className={QUIET_BUTTON} onClick={() => press("reset")}>
                     Torna a jugar
                   </button>
@@ -153,7 +135,11 @@ export default function TabernaTv({ lanHost }: { lanHost: string | null }) {
               />
             </div>
           )}
-          <Scores state={state} />
+          <PlayerChips
+            points={state.points}
+            solved={state.solved}
+            answering={phase === "word" || phase === "hunt"}
+          />
           {phase !== "done" && (
             <div className="flex justify-end gap-[1vw]">
               <button type="button" className={QUIET_BUTTON} onClick={() => press("reset")}>

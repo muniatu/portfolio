@@ -87,7 +87,7 @@ export default function TvScreen({ lanHost }: { lanHost: string | null }) {
             <div className="flex flex-col items-center gap-[2vh]">
               <Tio happy={phase === "done"} className="max-h-[28vh] w-full" />
               {phase === "done" && (
-                <Link href={`/tio/${ROOM}/apat`} className={BUTTON}>
+                <Link href={`/tio/${ROOM}/regals`} className={BUTTON}>
                   Següent joc
                 </Link>
               )}

@@ -5,6 +5,7 @@ import type { CurrentGame } from "@/lib/tio/game";
 import {
   HIDDEN, MENU, ORDER, answerFor, normalize, type TabernaAction, type TabernaState,
 } from "@/lib/tio/taberna";
+import GuessForm from "./GuessForm";
 import PhoneFrame, { PhoneMessage } from "./PhoneFrame";
 import { useTio } from "./use-tio";
 
@@ -90,46 +91,6 @@ function Tiles({ word, clue, decoys, onSolved }: {
   );
 }
 
-/** Find the word hidden in the menu on the TV. */
-function Hunt({ onSolved }: { onSolved: () => void }) {
-  const [text, setText] = useState("");
-  const [wrong, setWrong] = useState(false);
-
-  return (
-    <form
-      className="flex flex-1 flex-col gap-5 px-6 pt-8 text-center"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (normalize(text) === HIDDEN) onSolved();
-        else if (text.trim()) setWrong(true);
-      }}
-    >
-      <label htmlFor="hidden-word" className="text-3xl leading-tight">
-        Trobeu la paraula amagada ordenant les lletres verticalment
-      </label>
-      <input
-        id="hidden-word"
-        value={text}
-        onChange={(event) => {
-          setText(event.target.value);
-          setWrong(false);
-        }}
-        maxLength={20}
-        autoComplete="off"
-        autoCorrect="off"
-        autoCapitalize="characters"
-        spellCheck={false}
-        enterKeyHint="send"
-        className="w-full select-text rounded-lg bg-[#fff3dc] px-4 py-4 text-center text-3xl uppercase text-[#231108] outline-none focus-visible:ring-4 focus-visible:ring-[#ffc53d]"
-      />
-      <button type="submit" className="rounded-lg bg-[#ffc53d] py-4 text-2xl text-[#231108] active:scale-95">
-        És aquesta!
-      </button>
-      <p role="status" className="h-8 text-xl">{wrong ? "No és aquesta. Mira bé la carta!" : ""}</p>
-    </form>
-  );
-}
-
 export default function TabernaPhone({
   player,
   onCurrent,
@@ -172,7 +133,15 @@ export default function TabernaPhone({
   return (
     <PhoneFrame player={player} points={phase === "lobby" || phase === "done" ? null : points} offline={offline}>
       {open && phase === "word" && <Tiles key={key} {...MENU[ORDER[step]]} onSolved={solve} />}
-      {open && phase === "hunt" && <Hunt key={key} onSolved={solve} />}
+      {open && phase === "hunt" && (
+        <GuessForm
+          key={key}
+          title="Trobeu la paraula amagada ordenant les lletres verticalment"
+          wrongText="No és aquesta. Mira bé la carta!"
+          isRight={(text) => normalize(text) === HIDDEN}
+          onSolved={solve}
+        />
+      )}
       {!open && (
         <PhoneMessage>
           {phase === "lobby" && (
