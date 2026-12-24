@@ -157,21 +157,44 @@ async function playNordoest(raw: Raw, action: NordoestAction) {
   else await mark(`s${action.step}p${action.player}`, packPick(now, action.direction));
 }
 
+/** Every game's round: where it is stored, where it stands and how to end it. */
+function roundsOf(raw: Raw) {
+  const now = Date.now();
+  const bons = readState(raw);
+  const dolents = readDolents(raw);
+  const taberna = readTaberna(raw, now);
+  const nordoest = readNordoest(raw, now);
+  const enigma = readEnigma(raw, now, "enigma");
+  const enigma2 = readEnigma(raw, now, "enigma2");
+  return {
+    bons: { ...bons, prefix: "", end: fieldFor(bons.round, "done") },
+    dolents: { ...dolents, prefix: "d:", end: dolentsField(dolents.round, "done") },
+    taberna: { ...taberna, prefix: "t:", end: tabernaField(taberna.round, "end") },
+    nordoest: { ...nordoest, prefix: "n:", end: nordoestField(nordoest.round, "end") },
+    enigma: { ...enigma, prefix: "e:", end: enigmaField("enigma", enigma.round, "done") },
+    enigma2: { ...enigma2, prefix: "f:", end: enigmaField("enigma2", enigma2.round, "done") },
+  };
+}
+
 /**
  * Gives every finished game a new round, so the evening never opens on an
- * old answer. Their scores still count until each game is played again.
+ * old answer. Their scores still count.
  */
 async function clearFinished(raw: Raw) {
-  const now = Date.now();
-  const rounds: [string, string][] = [
-    ["round", readState(raw).phase],
-    ["d:round", readDolents(raw).phase],
-    ["t:round", readTaberna(raw, now).phase],
-    ["n:round", readNordoest(raw, now).phase],
-    [roundField("enigma"), readEnigma(raw, now, "enigma").phase],
-    [roundField("enigma2"), readEnigma(raw, now, "enigma2").phase],
-  ];
-  await Promise.all(rounds.filter(([, phase]) => phase === "done").map(([field]) => add(raw, field)));
+  const finished = Object.values(roundsOf(raw)).filter(({ phase }) => phase === "done");
+  await Promise.all(finished.map(({ prefix }) => add(raw, `${prefix}round`)));
+}
+
+/** Everything back to its start, and everyone back to zero points. */
+async function startEvening(raw: Raw) {
+  await Promise.all(
+    Object.values(roundsOf(raw)).map(async ({ prefix, phase, round }) => {
+      if (phase !== "lobby") await add(raw, `${prefix}round`);
+      const from = phase === "lobby" ? round : Number(raw[`${prefix}round`]);
+      if (!(await hset(HASH, `${prefix}from`, from))) throw new Error("write failed");
+      raw[`${prefix}from`] = String(from);
+    }),
+  );
 }
 
 const toGame = (value: unknown): CurrentGame =>
@@ -214,13 +237,17 @@ export async function POST(req: Request) {
   const game = toGame(body?.game);
   // The TV says which game it is showing.
   const welcome = body?.type === "welcome";
-  const show = welcome || body?.type === "show";
-  const taberna = !show && game === "taberna" ? parseTaberna(body) : null;
-  const bons = !show && game === "bons" ? parseAction(body) : null;
-  const dolents = !show && game === "dolents" ? parseDolents(body) : null;
-  const enigma = !show && isEnigma(game) ? parseEnigma(body) : null;
-  const nordoest = !show && game === "nordoest" ? parseNordoest(body) : null;
-  if (!show && !taberna && !dolents && !enigma && !nordoest && !bons) return fail("bad action", 400);
+  const evening = body?.type === "evening";
+  const finish = body?.type === "finish";
+  const show = welcome || evening || body?.type === "show";
+  // These are the same for every game, so no game has to know them.
+  const shared = show || finish;
+  const taberna = !shared && game === "taberna" ? parseTaberna(body) : null;
+  const bons = !shared && game === "bons" ? parseAction(body) : null;
+  const dolents = !shared && game === "dolents" ? parseDolents(body) : null;
+  const enigma = !shared && isEnigma(game) ? parseEnigma(body) : null;
+  const nordoest = !shared && game === "nordoest" ? parseNordoest(body) : null;
+  if (!shared && !taberna && !dolents && !enigma && !nordoest && !bons) return fail("bad action", 400);
 
   try {
     const raw = await hgetall(HASH, { strict: true });
@@ -230,6 +257,11 @@ export async function POST(req: Request) {
       raw[CURRENT_FIELD] = String(index);
     }
     if (welcome) await clearFinished(raw);
+    if (evening) await startEvening(raw);
+    if (finish) {
+      const { round, phase, end } = roundsOf(raw)[game];
+      if (body.round === round && phase !== "done") await stamp(raw, end, Date.now());
+    }
     if (taberna) await playTaberna(raw, taberna);
     if (dolents) await playDolents(raw, dolents);
     if (enigma && isEnigma(game)) await playEnigma(raw, enigma, game);

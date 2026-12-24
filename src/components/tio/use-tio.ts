@@ -6,7 +6,8 @@ import type { CurrentGame } from "@/lib/tio/game";
 /** What the server adds to every game's state. */
 type Shared = { current: CurrentGame };
 
-async function request<S>(game: CurrentGame, action?: object): Promise<S & Shared> {
+/** One message to the server, or just a read. */
+export async function request<S>(game: CurrentGame, action?: object): Promise<S & Shared> {
   const res = await fetch(`/api/tio${game === "bons" ? "" : `?game=${game}`}`, {
     cache: "no-store",
     signal: AbortSignal.timeout(5000),

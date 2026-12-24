@@ -71,3 +71,10 @@ test("only a finished round counts, and bad messages are refused", () => {
   assert.deepEqual(parseEnigma(ok), ok);
   for (const change of [{ player: 5 }, { letter: "a" }, { letter: "AB" }, { letter: 1 }, { round: -1 }, { type: "x" }]) assert.equal(parseEnigma({ ...ok, ...change }), null);
 });
+
+test("a round can be ended early, and old rounds stop counting", () => {
+  const raw = { "f0:done": "5", "f0:join1": "1", "f0:g0": String(packGuess(FIRST, 1, "N")) };
+  assert.equal(readEnigma(raw, T, "enigma2").phase, "done");
+  assert.equal(enigmaResult(raw, T, "enigma2")[0].scores[0].points, 30);
+  assert.deepEqual(enigmaResult({ ...raw, "f:round": "1", "f:from": "1" }, T, "enigma2"), []);
+});

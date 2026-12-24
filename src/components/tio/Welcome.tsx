@@ -1,17 +1,31 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { ROOM, type GameState } from "@/lib/tio/game";
 import { BUTTON } from "./buttons";
 import QrCodes from "./QrCodes";
 import Tio from "./Tio";
 import TvFrame from "./TvFrame";
-import { useTio } from "./use-tio";
+import { request, useTio } from "./use-tio";
 
 /** The first screen: everyone scans once, and their phone follows the TV. */
 export default function Welcome({ lanHost }: { lanHost: string | null }) {
   const { state, offline, send } = useTio<GameState>("bons", 600);
+
+  const router = useRouter();
+  const [starting, setStarting] = useState(false);
+
+  /** A new evening: everyone starts at zero. */
+  async function start() {
+    setStarting(true);
+    try {
+      await request("bons", { type: "evening" });
+      router.push(`/tio/${ROOM}/canco`);
+    } catch {
+      setStarting(false);
+    }
+  }
 
   // Finished games go back to their start, so none opens on its answer.
   useEffect(() => send({ type: "welcome" }), [send]);
@@ -30,7 +44,9 @@ export default function Welcome({ lanHost }: { lanHost: string | null }) {
             </div>
           </div>
           <QrCodes lanHost={lanHost} joined={state.players.map((p) => p.joined)} />
-          <Link href={`/tio/${ROOM}/canco`} className={BUTTON}>Comença</Link>
+          <button type="button" className={BUTTON} disabled={starting} onClick={start}>
+            {starting ? "Comencem..." : "Comença"}
+          </button>
         </div>
       )}
     </TvFrame>

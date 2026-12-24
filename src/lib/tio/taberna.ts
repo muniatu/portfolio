@@ -64,7 +64,14 @@ export type TabernaState = {
 export const tabernaField = (round: number, name: string) => `t${round}:${name}`;
 const num = (raw: Record<string, string>, field: string) => Number(raw[field]) || 0;
 
+/** A game that was cut short is over, with the points made so far. */
 function readRound(raw: Record<string, string>, round: number, now: number): TabernaState {
+  const state = walk(raw, round, now);
+  if (!num(raw, tabernaField(round, "end"))) return state;
+  return { ...state, phase: "done", step: HUNT_STEP, left: 0, limit: 0 };
+}
+
+function walk(raw: Record<string, string>, round: number, now: number): TabernaState {
   const players = Array.from({ length: PLAYER_COUNT }, (_, i) => i + 1);
   const get = (name: string) => num(raw, tabernaField(round, name));
   const start = get("start");
@@ -119,7 +126,7 @@ export const readTaberna = (raw: Record<string, string>, now: number) =>
 
 /** The last finished game, for the overall scores. */
 export function tabernaResult(raw: Record<string, string>, now: number): MinigameResult[] {
-  for (let round = num(raw, "t:round"); round >= 0; round--) {
+  for (let round = num(raw, "t:round"); round >= num(raw, "t:from"); round--) {
     const { phase, points, joined } = readRound(raw, round, now);
     if (phase !== "done") continue;
     return [

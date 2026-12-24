@@ -106,7 +106,10 @@ export default function FinalScreen() {
           <Link href={`/tio/${ROOM}`} className={QUIET_BUTTON}>Torna al joc</Link>
         </div>
       ) : step >= wineStep ? (
-        <ScoreTable games={games} ranking={ranking} />
+        <>
+          <ScoreTable games={games} ranking={ranking} />
+          <Link href={`/tio/${ROOM}`} className={QUIET_BUTTON}>Nova partida</Link>
+        </>
       ) : (
         <div className="mt-[3vh] grid min-h-0 w-full flex-1 grid-cols-4 gap-[3vw]">
           {PLAYERS.map(({ name, color }, i) => {
