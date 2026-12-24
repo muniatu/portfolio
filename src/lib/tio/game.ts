@@ -88,9 +88,6 @@ export function lettersOf(state: GameState): number {
   return Math.min(TOTAL_LETTERS, Math.floor(pointsOf(state.players, state.perTorro) / POINTS_PER_LETTER));
 }
 
-/** 1r, 2n, 3r, 4t. */
-export const ORDINALS = ["1r", "2n", "3r", "4t"];
-
 /** One finished minigame, with one entry per player. */
 export type MinigameResult = {
   name: string;
@@ -122,7 +119,7 @@ export function rankingOf(games: MinigameResult[]): Place[] {
     player: row.player,
     points: row.points,
     place: rows.findIndex((other) => same(other, row)) + 1,
-    last: rows.length > 1 && same(row, rows[rows.length - 1]),
+    last: same(row, rows[rows.length - 1]),
   }));
 }
 

@@ -1,14 +1,22 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ROOM, type CurrentGame } from "@/lib/tio/game";
 import { QUIET_BUTTON } from "./buttons";
 import QrCodes from "./QrCodes";
 import { request } from "./use-tio";
 
-/** The carols. While the file is not there, the controls stay hidden. */
-const TRACK = "/audio/nadales.mp3";
+/** "Nadales en català", a playlist on Spotify. */
+const PLAYER = "https://open.spotify.com/embed/playlist/5DFmtJL1DFzZoBhbSPgxVI?theme=0";
+
+/** Spotify's smallest player with its margins, in pixels. */
+const STRIP = 96;
+
+function onResize(changed: () => void) {
+  window.addEventListener("resize", changed);
+  return () => window.removeEventListener("resize", changed);
+}
 
 /** The TV's screens in order. Phones and the test page have no controls. */
 const FLOW: { path: string; game?: CurrentGame }[] = [
@@ -28,7 +36,11 @@ const CORNER =
 /**
  * What stays the same on every TV screen: the codes, one press away for a
  * phone that got lost, and the music. It lives in the layout, so the music
- * carries on from one game to the next. Off until someone presses play.
+ * carries on from one game to the next. Off until someone asks for it.
+ *
+ * Spotify's player has to stay in sight, so the game shrinks a little to
+ * leave it a strip of its own at the bottom. Whole songs need a browser
+ * that is logged in to Spotify; otherwise it plays previews.
  */
 export default function TvShell({ lanHost, children }: {
   lanHost: string | null;
@@ -41,15 +53,9 @@ export default function TvShell({ lanHost, children }: {
   const router = useRouter();
   const [skipping, setSkipping] = useState(false);
   const codes = useRef<HTMLDialogElement>(null);
-  const music = useRef<HTMLAudioElement>(null);
-  const [ready, setReady] = useState(false);
-  const [playing, setPlaying] = useState(false);
-  /** Quiet enough to hear the bells over it. */
-  const [volume, setVolume] = useState(0.4);
-
-  useEffect(() => {
-    if (music.current) music.current.volume = volume;
-  }, [volume, onTv]);
+  const [music, setMusic] = useState(false);
+  const height = useSyncExternalStore(onResize, () => window.innerHeight, () => 1080);
+  const shrink = onTv && music;
 
   /** First to the end of this game; once it is over, on to the next one. */
   async function skip() {
@@ -66,59 +72,38 @@ export default function TvShell({ lanHost, children }: {
     }
   }
 
-  function toggle() {
-    const audio = music.current;
-    if (!audio) return;
-    if (audio.paused) audio.play().catch(() => setPlaying(false));
-    else audio.pause();
-  }
-
   return (
     <>
-      {children}
+      <div className={shrink ? "flex h-[100svh] justify-center overflow-hidden" : ""}>
+        <div className={shrink ? "w-[100vw] shrink-0" : ""} style={shrink ? { zoom: 1 - STRIP / height } : undefined}>
+          {children}
+        </div>
+      </div>
+      {shrink && (
+        <iframe
+          src={PLAYER}
+          title="Nadales en català, a Spotify"
+          allow="autoplay; encrypted-media"
+          height={80}
+          className="fixed bottom-2 left-1/2 z-20 w-[min(94vw,720px)] -translate-x-1/2 rounded-xl"
+        />
+      )}
       {onTv && (
         <div className="fixed right-3 top-3 z-20 flex flex-col items-end gap-2">
-          <audio
-            // The file may have loaded before React was listening.
-            ref={(audio) => {
-              music.current = audio;
-              if (audio && audio.readyState > 0) setReady(true);
-            }}
-            src={TRACK}
-            loop
-            preload="metadata"
-            onLoadedMetadata={() => setReady(true)}
-            onPlay={() => setPlaying(true)}
-            onPause={() => setPlaying(false)}
-          />
           {place > 0 && (
             <button type="button" aria-label="Mostra els QR" className={CORNER} onClick={() => codes.current?.showModal()}>
               QR
             </button>
           )}
-          {ready && (
-            <button type="button" aria-label={playing ? "Pausa la música" : "Posa música"} className={CORNER} onClick={toggle}>
-              {playing ? "❚❚" : "♪"}
-            </button>
-          )}
+          <button type="button" aria-pressed={music} aria-label={music ? "Treu la música" : "Posa música"} title={music ? "Treu la música" : "Posa música"} className={CORNER} onClick={() => setMusic(!music)}>
+            {music ? "✕" : "♪"}
+          </button>
           {game && (
             <button type="button" aria-label="Salta el joc" title="Salta el joc" className={CORNER} disabled={skipping} onClick={skip}>
               <svg viewBox="0 0 20 16" className="h-4 w-5" fill="currentColor" aria-hidden>
                 <path d="M1 1l8 7-8 7zM9 1l8 7-8 7zM17 1h2v14h-2z" />
               </svg>
             </button>
-          )}
-          {ready && playing && (
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.05}
-              value={volume}
-              onChange={(event) => setVolume(Number(event.target.value))}
-              aria-label="Volum de la música"
-              className="h-24 w-6 accent-[#ffc53d] opacity-60 transition-opacity [direction:rtl] [writing-mode:vertical-lr] hover:opacity-100 focus-visible:opacity-100"
-            />
           )}
         </div>
       )}
