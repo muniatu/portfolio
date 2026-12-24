@@ -79,6 +79,25 @@ export async function hincrby(key: string, field: string, by = 1) {
   return call<number>(["hincrby", key, field, String(by)]);
 }
 
+/** Set a hash field to a number. Returns false when nothing was written. */
+export async function hset(key: string, field: string, value: number) {
+  const mem = memoryStore();
+  if (mem) {
+    const hash = mem.get(key) ?? new Map<string, number>();
+    hash.set(field, value);
+    mem.set(key, hash);
+    return true;
+  }
+  return (await call<number>(["hset", key, field, String(value)])) !== null;
+}
+
+/** Like `hset`, but the first write wins. Also true when a value was there. */
+export async function hsetnx(key: string, field: string, value: number) {
+  const mem = memoryStore();
+  if (mem) return mem.get(key)?.has(field) ? true : hset(key, field, value);
+  return (await call<number>(["hsetnx", key, field, String(value)])) !== null;
+}
+
 /**
  * Read the full hash. Returns {} when KV is not configured. A failed
  * request also returns {} unless `strict` is set, in which case it throws.

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ORDINALS, PLAYERS, ROOM, rankingOf } from "@/lib/tio/game";
+import { ORDINALS, PLAYERS, ROOM, rankingOf, type GameState } from "@/lib/tio/game";
 import { BUTTON, QUIET_BUTTON } from "./buttons";
 import Snow from "./Snow";
 import Tio from "./Tio";
@@ -17,7 +17,7 @@ const STEP_MS = 2200;
  * last of all, who pays for the wine.
  */
 export default function FinalScreen() {
-  const { state, offline } = useTio(3000);
+  const { state, offline } = useTio<GameState>("bons", 3000);
   const [step, setStep] = useState(0);
   const games = state?.games ?? [];
   const placesStep = games.length + 1;

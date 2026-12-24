@@ -1,18 +1,25 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   FINAL_WORD, MAX_BATCH, PLAYERS, TOTAL_LETTERS,
-  lettersOf, stackOf, type Action, type GameState,
+  lettersOf, stackOf, type Action, type CurrentGame, type GameState,
 } from "@/lib/tio/game";
 import FallingField from "./FallingField";
+import PhoneFrame, { PhoneMessage } from "./PhoneFrame";
 import { useTio } from "./use-tio";
 
 const NONE = { good: 0, bad: 0 };
 
 /** One person's phone: wait, tap torrons, see the word. */
-export default function PhoneGame({ player }: { player: number }) {
-  const { name, color } = PLAYERS[player - 1];
+export default function PhoneGame({
+  player,
+  onCurrent,
+}: {
+  player: number;
+  onCurrent: (game: CurrentGame) => void;
+}) {
+  const { color } = PLAYERS[player - 1];
   /** Taps the server has not been told about yet, and the round they belong to. */
   const pending = useRef({ round: -1, ...NONE });
   /** Everything tapped since the page opened, for an instant score. */
@@ -43,7 +50,11 @@ export default function PhoneGame({ player }: { player: number }) {
     pending.current.bad += action.bad;
   }, []);
 
-  const { state, offline } = useTio(700, next, onFail);
+  const { state, offline } = useTio<GameState, Action>("bons", 700, next, onFail);
+
+  useEffect(() => {
+    if (state) onCurrent(state.current);
+  }, [state, onCurrent]);
 
   // A new round, or a reloaded page, starts from what the server knows.
   if (state && tally.round !== state.round) {
@@ -70,12 +81,7 @@ export default function PhoneGame({ player }: { player: number }) {
   const finalPoints = state ? stackOf(state.players[player - 1]) * state.perTorro : 0;
 
   return (
-    <div className="relative flex h-[100svh] select-none flex-col overflow-hidden">
-      <header className="flex items-center justify-between px-5 py-4 text-2xl" style={{ background: color, color: "#231108" }}>
-        <span>{name}</span>
-        {phase === "playing" && <span className="tabular-nums">{points} punts</span>}
-      </header>
-
+    <PhoneFrame player={player} points={phase === "playing" ? points : null} offline={offline}>
       {phase === "playing" && state ? (
         <>
           <div className="h-2 bg-black/30">
@@ -89,7 +95,7 @@ export default function PhoneGame({ player }: { player: number }) {
           </div>
         </>
       ) : (
-        <div className="flex flex-1 flex-col items-center justify-center gap-6 px-8 text-center">
+        <PhoneMessage>
           {phase === "done" ? (
             <>
               <p className="text-2xl">La paraula és</p>
@@ -107,14 +113,8 @@ export default function PhoneGame({ player }: { player: number }) {
           ) : (
             <p className="text-2xl">Connectant...</p>
           )}
-        </div>
+        </PhoneMessage>
       )}
-
-      {offline && (
-        <p role="status" className="absolute inset-x-0 bottom-0 bg-[#8c2318] px-4 py-3 text-center text-lg">
-          Sense connexió. Ho tornem a provar...
-        </p>
-      )}
-    </div>
+    </PhoneFrame>
   );
 }
