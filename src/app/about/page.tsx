@@ -82,6 +82,16 @@ export default function AboutPage() {
                 , a marketplace for race bib transfers in the endurance sports
                 world, and{" "}
                 <a
+                  href="https://marathoneer.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-white/80 hover:text-white underline underline-offset-4 decoration-white/20 hover:decoration-white/50 transition-colors duration-300"
+                >
+                  marathoneer.com
+                </a>
+                , a free race route planner that lets organisers simulate
+                race day before it happens. There&apos;s also{" "}
+                <a
                   href="https://ezascii.com"
                   target="_blank"
                   rel="noopener noreferrer"
