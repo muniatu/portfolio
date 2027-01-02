@@ -1,0 +1,99 @@
+---
+title: "Marathoneer"
+description: "A free race simulator, designed as the front door to a ticketing business."
+date: "2027-01"
+tags: ["product-design", "development"]
+cover: "/images/projects/marathoneer/banner.jpg"
+coverCaption: 'An unofficial Barcelona course, 41 minutes after the gun, on <a href="https://marathoneer.com" style="color:inherit;text-decoration:underline;text-underline-offset:3px;">marathoneer.com</a>'
+color: "#EED411"
+featured: true
+---
+
+Thirty-two thousand runners, a 14 metre start line, six waves. **The start takes 29 minutes to clear**, and by 09:27 a stretch of Carrer de València is holding more than one runner per square metre.
+
+None of that happened. It's what [Marathoneer](https://marathoneer.com) says about a marathon course through Barcelona when you run race day before race day.
+
+## What it does
+
+**Build a race** is for organisers. You draw a course on real streets, place the aid stations, set the field and the waves, and watch the race run minute by minute. It answers three questions: does the pack fit, who's watching, and what can you sell.
+
+<ImageRow
+  images='[{"src":"/images/projects/marathoneer/crowd.jpg","alt":"Marathoneer estimating where spectators gather along the Barcelona example"},{"src":"/images/projects/marathoneer/sponsor.jpg","alt":"Marathoneer listing what an organiser can sell to sponsors along the course"}]'
+/>
+
+**Plan a run** is for runners. You draw a route and get the distance, the climb, a pace plan adjusted for the hills and a GPX file.
+
+I built it as a front door to [Bibready](https://bibready.com), the race bib marketplace I'm building outside my day job. Bibready also sells ticketing to race organisers, and one ticketing client is worth more than many sales of a tool. So the tool is free, and its job is to start that conversation.
+
+## Built for organisers, found by runners
+
+When I looked at what people search for, the numbers didn't match the product. **"Race route planner" gets about 10 searches a month in the US.** "Running route planner" gets 1,900 there and 5,400 in the UK.
+
+The product was for organisers and the audience was runners. One intro couldn't speak to both, so the drawing step became its own mode, with its own address, title and intro in each language. A switch in the top bar moves between the two and keeps the course you've drawn.
+
+Runners don't buy ticketing, but they do buy bibs, which is the other half of Bibready. So the same tool feeds both sides of the business.
+
+<ProjectImage
+  src="/images/projects/marathoneer/run-plan.jpg"
+  alt="Plan a run: a pace plan with splits, passing times and calories for a marathon route"
+/>
+
+## A race ignores one-way streets
+
+The first version borrowed a public routing service to snap the line to the streets. It kept leaving the avenue. On a dual carriageway in Valencia, two points 485 metres apart on the same road came back as a detour, because by car the legal way round is about 1,100 metres.
+
+**A driving router answers the wrong question.** A race closes the road and runs it in whichever direction it likes.
+
+So Marathoneer works out its routes in the browser, from the street data that's already inside the map: main roads first, no one-way rules. Drawing became instant, it stopped depending on someone else's rate limit, and the cost of a drawn course dropped to about zero.
+
+## What's free and what earns
+
+With routing and elevation worked out in the browser from open data, **a visitor costs about nothing**, and that's what lets the useful part stay free.
+
+What earns is Bibready: ticketing for organisers, bibs and races for runners. A paid tier for the deeper analysis is on the plan, as a single payment. That only holds up because a paying user costs about nothing either.
+
+## A sketch, not a safety study
+
+A crowd simulation with confident numbers is an uncomfortable thing to hand someone planning a real event. The model is simple, and I wanted the interface to say so before anyone had to ask.
+
+The first screen calls it **a sketch, not a safety study**. The caveat travels with the results, into the saved image and the exported file. The panel next to the field settings says what the model leaves out: runners don't slow each other down, road widths are estimates, and the density marks are rules of thumb.
+
+<ProjectImage
+  src="/images/projects/marathoneer/intro.jpg"
+  alt="Marathoneer's intro card, with the line: a sketch, not a safety study"
+/>
+
+The example cities get the same treatment. They are approximate reconstructions, named by city and distance only, and each one carries a label on the map: _Unofficial · not the organiser's course_.
+
+## Spend when a number says so
+
+The backlog has one rule at the top: **nothing gets a monthly bill, and nothing takes a day of my time, until a number says it's worth it.** Every phase names what it should earn and what I count to know.
+
+<KeyPoints>
+  <KeyPoint title="Found">
+    Search impressions and clicks on the Plan a run pages. These go out first because pages need months to rank.
+  </KeyPoint>
+  <KeyPoint title="Used">
+    The share of visitors who draw a kilometre, and the courses that get finished.
+  </KeyPoint>
+  <KeyPoint title="Lead">
+    Clicks through to Bibready, counted separately for organisers and runners.
+  </KeyPoint>
+  <KeyPoint title="Paid">
+    Presses on an unlock button that doesn't charge anyone yet.
+  </KeyPoint>
+</KeyPoints>
+
+Before there's a checkout, the paid features will show up locked, with a button that says plainly that paying isn't open and counts who presses it. Payments, terms and invoicing only get built if enough organisers do. It's how we already work with organisers at Bibready: sell before building.
+
+## How it was built
+
+I didn't write most of the code. Marathoneer was built with Claude Code working through a backlog: 21 pull requests in a couple of days, from a first prototype to a live site in English, Spanish and Catalan.
+
+My part was the decisions: what it's for, who it speaks to, what stays free, what the map should admit about its own accuracy, and what each review round had to fix. Along the way the work got security and legal reads, and a set of automated checks with one rule: nothing moves to done until its checks pass.
+
+## What isn't proven
+
+Almost none of this is proven yet. There are no numbers, and it hasn't been tested with organisers. Parts of the interface, the phone layout most of all, were checked by measurement in a headless browser and still need a proper look on a real screen.
+
+Next is a test with ten organisers and a couple of run clubs, and one number above the rest: **how many of them click through to talk about ticketing.** If that number is bad, the simulation was a nice thing to build and the plan changes.
