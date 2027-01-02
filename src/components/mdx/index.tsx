@@ -8,6 +8,7 @@ import { Metrics, Metric } from "./Metrics";
 import PhoneEmbed from "../projects/nespresso/PhoneEmbed";
 import PrototypeStats from "./PrototypeStats";
 import ArticleViewTracker from "./ArticleViewTracker";
+import LiveLinks from "./LiveLinks";
 
 export const mdxComponents: MDXComponents = {
   ProjectImage,
@@ -21,4 +22,5 @@ export const mdxComponents: MDXComponents = {
   PhoneEmbed,
   PrototypeStats,
   ArticleViewTracker,
+  LiveLinks,
 };
